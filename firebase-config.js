@@ -3,7 +3,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebas
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
 // PERBAIKAN DI SINI: Saya menambahkan 'orderBy' dan 'limit'
-import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, collection, query, where, getDocs, addDoc, orderBy, limit, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, collection, query, where, getDocs, addDoc, orderBy, limit, startAfter, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
 // PASTE KONFIGURASI DARI FIREBASE CONSOLE DI SINI
 const firebaseConfig = {
@@ -42,5 +42,6 @@ export {
     addDoc, 
     orderBy,  // <-- Ditambahkan
     limit,     // <-- Ditambahkan
+    startAfter,
     onSnapshot
 };
