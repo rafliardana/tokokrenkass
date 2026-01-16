@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manajemen Produk - BROSKY Fashion</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Oranienbaum&family=Unna:wght@400;700&family=Quattrocento+Sans:wght@400;700&family=Hedvig+Letters+Sans&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* CSS SAMA SEPERTI SEBELUMNYA */
+        :root { --bg-color: #F8F7F4; --primary-color: #2D2D2D; --secondary-color: #A9A9A9; --accent-color: #C67A5C; --text-dark: #2D2D2D; --text-light: #F8F7F4; }
+        body { background-color: var(--bg-color); color: var(--text-dark); font-family: 'Quattrocento Sans', sans-serif; }
+        .font-display { font-family: 'Oranienbaum', serif; }
+        .font-heading { font-family: 'Unna', serif; }
+        .sidebar { background: white; width: 250px; height: 100vh; position: fixed; left: 0; top: 0; border-right: 1px solid #E5E5E5; z-index: 50; overflow-y: auto; transition: transform 0.3s ease; }
+        .main-content { margin-left: 250px; padding: 24px; transition: margin-left 0.3s ease; }
+        .product-card { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.05); transition: all 0.3s ease; }
+        .product-card:hover { transform: translateY(-5px); box-shadow: 0 8px 30px rgba(0,0,0,0.1); }
+        .product-image { width: 100%; height: 200px; object-fit: cover; }
+        .product-info { padding: 20px; }
+        .btn-primary { background-color: var(--accent-color); color: white; padding: 10px 20px; border-radius: 6px; border: none; cursor: pointer; transition: all 0.3s ease; font-weight: 600; font-size: 14px; }
+        .btn-primary:hover { background-color: #B56A4A; }
+        .btn-secondary { background-color: transparent; color: var(--primary-color); padding: 10px 20px; border: 2px solid var(--primary-color); border-radius: 6px; cursor: pointer; transition: all 0.3s ease; font-weight: 600; font-size: 14px; }
+        .btn-danger { background-color: #DC2626; color: white; padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer; transition: all 0.3s ease; font-weight: 600; font-size: 12px; }
+        .nav-item { display: flex; align-items: center; padding: 12px 20px; color: var(--secondary-color); text-decoration: none; transition: all 0.3s ease; border-left: 3px solid transparent; }
+        .nav-item:hover, .nav-item.active { color: var(--accent-color); background-color: rgba(198,122,92,0.05); border-left-color: var(--accent-color); }
+        .nav-item i { width: 20px; margin-right: 12px; text-align: center; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+        .modal-content { background: white; border-radius: 12px; max-width: 600px; width: 90%; max-height: 90vh; overflow-y: auto; }
+        .form-input { width: 100%; padding: 12px 16px; border: 2px solid #E5E5E5; border-radius: 8px; margin-bottom: 10px; }
+        .image-upload { border: 2px dashed var(--secondary-color); border-radius: 8px; padding: 40px 20px; text-align: center; cursor: pointer; background: #FAFAFA; }
+        .image-preview { max-width: 200px; max-height: 200px; border-radius: 8px; margin: 16px auto; }
+        .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px; }
+        
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .main-content { margin-left: 0; }
+        }
+    </style>
+</head>
+<body id="bodyContent">
+    <nav class="sidebar" id="sidebar">
+        <div class="p-6 border-b border-gray-200">
+            <h1 class="font-display text-2xl font-bold text-gray-900">BROSKY</h1>
+            <p class="text-sm text-gray-500">Admin Dashboard</p>
+        </div>
+        <div class="py-6">
+            <a href="dashboard.html" class="nav-item">
+                <i class="fas fa-chart-line"></i><span>Dashboard</span>
+            </a>
+            <a href="products.html" class="nav-item active">
+                <i class="fas fa-box"></i><span>Produk</span>
+            </a>
+            <a href="orders.html" class="nav-item">
+                <i class="fas fa-shopping-cart"></i><span>Pesanan</span>
+            </a>
+            <a href="settings.html" class="nav-item">
+                <i class="fas fa-cog"></i><span>Pengaturan</span>
+            </a>
+            <a href="#" class="nav-item" onclick="logout()">
+                <i class="fas fa-sign-out-alt"></i><span>Keluar</span>
+            </a>
+        </div>
+    </nav>
+
+    <div class="main-content">
+        <div class="flex justify-between items-center mb-8">
+            <div class="flex items-center gap-4">
+                <div class="flex items-center gap-4 mb-4">
+                    <a href="../index.html" class="text-gray-500 hover:text-gray-800 text-sm px-4 py-2 border rounded-md">
+                        <i class="fas fa-arrow-left mr-2"></i>Kembali ke Index
+                    </a>
+                    <h1 class="font-heading text-3xl font-bold">Manajemen Produk</h1>
+
+                </div>
+            </div>
+            <button id="btnAddProduct" class="btn-primary">
+                <i class="fas fa-plus mr-2"></i>Tambah Produk
+            </button>
+        </div>
+
+        <div id="loadingSpinner" class="text-center py-8">
+            <i class="fas fa-spinner fa-spin text-3xl text-gray-400"></i>
+            <p class="mt-2 text-gray-500">Memuat produk...</p>
+        </div>
+
+        <div id="productsContainer" class="product-grid">
+            </div>
+    </div>
+
+    <div id="productModal" class="modal">
+        <div class="modal-content">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="font-heading text-xl font-bold" id="modalTitle">Tambah Produk</h3>
+                    <button id="closeModalBtn" class="text-gray-500"><i class="fas fa-times"></i></button>
+                </div>
+                
+                <form id="productForm" class="space-y-4">
+                    <input type="hidden" id="productId"> <div>
+                        <label class="block font-semibold mb-2">Nama Produk</label>
+                        <input type="text" id="productName" name="productName" class="form-input" required>
+                    </div>
+                    
+                    <div>
+                        <label class="block font-semibold mb-2">Deskripsi</label>
+                        <textarea id="productDescription" name="productDescription" class="form-input" rows="3"></textarea>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block font-semibold mb-2">Kategori</label>
+                            <select id="productCategory" name="productCategory" class="form-input">
+                                <option value="tshirt">Kaos</option>
+                                <option value="shirt">Kemeja</option>
+                                <option value="dress">Dress</option>
+                                <option value="hoodie">Hoodie</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-semibold mb-2">Harga (Rp)</label>
+                            <input type="number" id="productPrice" name="productPrice" class="form-input" required>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block font-semibold mb-2">Gambar Produk</label>
+                        <div class="image-upload" id="imageUploadArea" onclick="document.getElementById('productImage').click()">
+                            <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-2"></i>
+                            <p>Klik untuk upload gambar</p>
+                        </div>
+                        <input type="file" id="productImage" accept="image/*" class="hidden">
+                        <div id="imagePreviewContainer" class="hidden text-center">
+                            <img id="previewImage" src="" class="image-preview">
+                            <button type="button" id="removeImageBtn" class="btn-danger text-xs">Hapus</button>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 flex gap-4">
+                        <button type="submit" class="btn-primary flex-1">Simpan Produk</button>
+                        <button type="button" id="cancelBtn" class="btn-secondary flex-1">Batal</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { auth, db, doc, getDoc, collection, addDoc, updateDoc, deleteDoc, getDocs, onAuthStateChanged, signOut } from '../firebase-config.js';
+
+        // --- KONFIGURASI CLOUDINARY ---
+        const CLOUD_NAME = "dkugj9x7m"; // GANTI INI
+        const UPLOAD_PRESET = "brosky_upload"; // GANTI INI
+        const CLOUDINARY_URL = `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`;
+
+        // 1. Auth Guard & Init
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                const userSnap = await getDoc(doc(db, "users", user.uid));
+                if (userSnap.exists() && userSnap.data().role === 'admin') {
+                    document.getElementById('bodyContent').classList.remove('hidden');
+                    adminApp.renderProducts(); // Load produk dari Firestore
+                } else {
+                    alert("Akses ditolak. Bukan admin.");
+                    window.location.href = 'index.html';
+                }
+            } else {
+                window.location.href = 'index.html';
+            }
+        });
+
+        // 2. Class Admin Logic
+        class AdminProducts {
+            constructor() {
+                this.products = [];
+                this.editingId = null;
+                this.setupListeners();
+            }
+
+            setupListeners() {
+                // Modal handlers
+                document.getElementById('btnAddProduct').onclick = () => this.openModal();
+                document.getElementById('closeModalBtn').onclick = () => this.closeModal();
+                document.getElementById('cancelBtn').onclick = () => this.closeModal();
+                
+                // Form submit
+                document.getElementById('productForm').onsubmit = (e) => {
+                    e.preventDefault();
+                    this.saveProduct();
+                };
+
+                // Image preview
+                document.getElementById('productImage').onchange = (e) => this.handleImagePreview(e);
+                document.getElementById('removeImageBtn').onclick = () => this.resetImage();
+            }
+
+            // Fungsi Upload ke Cloudinary
+            async uploadImage(file) {
+                const formData = new FormData();
+                formData.append("file", file);
+                formData.append("upload_preset", UPLOAD_PRESET);
+
+                try {
+                    const res = await fetch(CLOUDINARY_URL, { method: "POST", body: formData });
+                    if (!res.ok) throw new Error("Gagal upload ke Cloudinary");
+                    const data = await res.json();
+                    return data.secure_url;
+                } catch (err) {
+                    console.error(err);
+                    return null;
+                }
+            }
+
+            // Fetch Produk dari Firestore
+            async renderProducts() {
+                const loader = document.getElementById('loadingSpinner');
+                const container = document.getElementById('productsContainer');
+                loader.classList.remove('hidden');
+                container.innerHTML = '';
+
+                try {
+                    const querySnapshot = await getDocs(collection(db, "products"));
+                    this.products = [];
+                    querySnapshot.forEach((doc) => {
+                        this.products.push({ id: doc.id, ...doc.data() });
+                    });
+
+                    loader.classList.add('hidden');
+                    
+                    if (this.products.length === 0) {
+                        container.innerHTML = '<p class="text-center col-span-3">Belum ada produk.</p>';
+                        return;
+                    }
+
+                    container.innerHTML = this.products.map(p => `
+                        <div class="product-card">
+                            <img src="${p.image || 'https://via.placeholder.com/300'}" class="product-image">
+                            <div class="product-info">
+                                <h3 class="font-bold text-lg">${p.name}</h3>
+                                <p class="text-[#C67A5C] font-bold">Rp ${parseInt(p.price).toLocaleString()}</p>
+                                <p class="text-sm text-gray-500 mb-4">${p.category} | Stok: ${p.stock || 0}</p>
+                                <div class="flex gap-2">
+                                    <button onclick="window.adminApp.editProduct('${p.id}')" class="btn-primary text-xs flex-1">Edit</button>
+                                    <button onclick="window.adminApp.deleteProduct('${p.id}')" class="btn-danger text-xs flex-1">Hapus</button>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+
+                } catch (err) {
+                    console.error("Error fetching products:", err);
+                    loader.innerHTML = "Gagal memuat produk.";
+                }
+            }
+
+            async saveProduct() {
+                const btn = document.querySelector('#productForm button[type="submit"]');
+                const originalText = btn.innerHTML;
+                btn.innerHTML = 'Menyimpan...';
+                btn.disabled = true;
+
+                try {
+                    const fileInput = document.getElementById('productImage');
+                    let imageUrl = document.getElementById('previewImage').src;
+
+                    // Jika ada file baru dipilih, upload dulu
+                    if (fileInput.files[0]) {
+                        const uploadedUrl = await this.uploadImage(fileInput.files[0]);
+                        if (!uploadedUrl) throw new Error("Gagal upload gambar");
+                        imageUrl = uploadedUrl;
+                    }
+
+                    const productData = {
+                        name: document.getElementById('productName').value,
+                        description: document.getElementById('productDescription').value,
+                        category: document.getElementById('productCategory').value,
+                        price: Number(document.getElementById('productPrice').value),
+                        image: imageUrl,
+                        updatedAt: new Date(),
+                        // Default values
+                        stock: 10, 
+                        status: true 
+                    };
+
+                    if (this.editingId) {
+                        // Update
+                        await updateDoc(doc(db, "products", this.editingId), productData);
+                        alert("Produk diperbarui!");
+                    } else {
+                        // Create
+                        productData.createdAt = new Date();
+                        await addDoc(collection(db, "products"), productData);
+                        alert("Produk ditambahkan!");
+                    }
+
+                    this.closeModal();
+                    this.renderProducts();
+
+                } catch (err) {
+                    alert("Error: " + err.message);
+                } finally {
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                }
+            }
+
+            editProduct(id) {
+                const p = this.products.find(x => x.id === id);
+                if (!p) return;
+
+                this.editingId = id;
+                document.getElementById('modalTitle').innerText = "Edit Produk";
+                document.getElementById('productName').value = p.name;
+                document.getElementById('productDescription').value = p.description || '';
+                document.getElementById('productCategory').value = p.category;
+                document.getElementById('productPrice').value = p.price;
+                
+                if (p.image) {
+                    document.getElementById('previewImage').src = p.image;
+                    document.getElementById('imagePreviewContainer').classList.remove('hidden');
+                    document.getElementById('imageUploadArea').classList.add('hidden');
+                }
+
+                document.getElementById('productModal').style.display = 'flex';
+            }
+
+            async deleteProduct(id) {
+                if (confirm("Yakin hapus produk ini?")) {
+                    try {
+                        await deleteDoc(doc(db, "products", id));
+                        this.renderProducts();
+                        alert("Produk dihapus.");
+                    } catch (err) {
+                        alert("Gagal hapus: " + err.message);
+                    }
+                }
+            }
+
+            handleImagePreview(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        document.getElementById('previewImage').src = e.target.result;
+                        document.getElementById('imagePreviewContainer').classList.remove('hidden');
+                        document.getElementById('imageUploadArea').classList.add('hidden');
+                    };
+                    reader.readAsDataURL(file);
+                }
+            }
+
+            resetImage() {
+                document.getElementById('productImage').value = '';
+                document.getElementById('previewImage').src = '';
+                document.getElementById('imagePreviewContainer').classList.add('hidden');
+                document.getElementById('imageUploadArea').classList.remove('hidden');
+            }
+
+            openModal() {
+                this.editingId = null;
+                document.getElementById('productForm').reset();
+                this.resetImage();
+                document.getElementById('modalTitle').innerText = "Tambah Produk";
+                document.getElementById('productModal').style.display = 'flex';
+            }
+
+            closeModal() {
+                document.getElementById('productModal').style.display = 'none';
+            }
+        }
+
+        // Initialize & Expose to Window for HTML onclick attributes
+        const adminApp = new AdminProducts();
+        window.adminApp = adminApp;
+
+        // Global Logout function
+        window.logout = async () => {
+            if (confirm('Keluar?')) {
+                await signOut(auth);
+                window.location.href = 'index.html';
+            }
+        };
+    </script>
+</body>
+</html>

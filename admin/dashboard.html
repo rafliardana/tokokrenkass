@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - BROSKY Fashion</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Oranienbaum&family=Unna:wght@400;700&family=Quattrocento+Sans:wght@400;700&family=Hedvig+Letters+Sans&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --bg-color: #F8F7F4; --primary-color: #2D2D2D; --secondary-color: #A9A9A9; --accent-color: #C67A5C; --text-dark: #2D2D2D; --text-light: #F8F7F4; }
+        body { background-color: var(--bg-color); color: var(--text-dark); font-family: 'Quattrocento Sans', sans-serif; }
+        .font-display { font-family: 'Oranienbaum', serif; }
+        .font-heading { font-family: 'Unna', serif; }
+        .sidebar { background: white; width: 250px; height: 100vh; position: fixed; left: 0; top: 0; border-right: 1px solid #E5E5E5; z-index: 50; overflow-y: auto; transition: transform 0.3s ease; }
+        .main-content { margin-left: 250px; padding: 24px; transition: margin-left 0.3s ease; }
+        .stat-card { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); transition: all 0.3s ease; }
+        .stat-card:hover { transform: translateY(-5px); box-shadow: 0 8px 30px rgba(0,0,0,0.1); }
+        .stat-icon { width: 60px; height: 60px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; color: white; }
+        .stat-icon.sales { background: linear-gradient(135deg, #10B981, #059669); }
+        .stat-icon.orders { background: linear-gradient(135deg, #3B82F6, #1D4ED8); }
+        .stat-icon.products { background: linear-gradient(135deg, #F59E0B, #D97706); }
+        .stat-icon.customers { background: linear-gradient(135deg, #8B5CF6, #7C3AED); }
+        .chart-container { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); height: 400px; }
+        
+        .recent-orders { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); margin-top: 2rem; }
+        .order-row { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 16px; padding: 12px 0; border-bottom: 1px solid #F3F4F6; align-items: center; }
+        .order-row:last-child { border-bottom: none; }
+        .status-badge { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; text-align: center; display: inline-block;}
+        
+        .status-pending { background-color: #FEF3C7; color: #92400E; }
+        .status-verified { background-color: #DBEAFE; color: #1E40AF; } /* Biru untuk verified */
+        .status-processing { background-color: #DBEAFE; color: #1E40AF; }
+        .status-shipped { background-color: #D1FAE5; color: #065F46; }
+        .status-delivered { background-color: #E0E7FF; color: #3730A3; }
+        .status-cancelled { background-color: #FEE2E2; color: #991B1B; }
+
+        .nav-item { display: flex; align-items: center; padding: 12px 20px; color: var(--secondary-color); text-decoration: none; transition: all 0.3s ease; border-left: 3px solid transparent; }
+        .nav-item:hover, .nav-item.active { color: var(--accent-color); background-color: rgba(198,122,92,0.05); border-left-color: var(--accent-color); }
+        .nav-item i { width: 20px; margin-right: 12px; text-align: center; }
+        .btn-primary { background-color: var(--accent-color); color: white; padding: 10px 20px; border-radius: 6px; border: none; cursor: pointer; transition: all 0.3s ease; font-weight: 600; font-size: 14px; }
+        .btn-primary:hover { background-color: #B56A4A; }
+        .btn-secondary { background-color: transparent; color: var(--primary-color); padding: 10px 20px; border: 2px solid var(--primary-color); border-radius: 6px; cursor: pointer; transition: all 0.3s ease; font-weight: 600; font-size: 14px; }
+        .btn-secondary:hover { background-color: var(--primary-color); color: var(--text-light); }
+        .form-input { width: 100%; padding: 10px; border: 2px solid #E5E5E5; border-radius: 6px; margin-bottom: 10px; }
+        .form-input:focus { border-color: var(--accent-color); outline: none; }
+        
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .main-content { margin-left: 0; }
+            .order-row { grid-template-columns: 1fr; gap: 8px; }
+        }
+    </style>
+</head>
+<body class="hidden" id="bodyContent"> 
+    
+    <nav class="sidebar" id="sidebar">
+        <div class="p-6 border-b border-gray-200">
+            <h1 class="font-display text-2xl font-bold text-gray-900">BROSKY</h1>
+            <p class="text-sm text-gray-500">Admin Dashboard</p>
+        </div>
+        <div class="py-6">
+            <a href="dashboard.html" class="nav-item active">
+                <i class="fas fa-chart-line"></i><span>Dashboard</span>
+            </a>
+            <a href="products.html" class="nav-item">
+                <i class="fas fa-box"></i><span>Produk</span>
+            </a>
+            <a href="orders.html" class="nav-item">
+                <i class="fas fa-shopping-cart"></i><span>Pesanan</span>
+            </a>
+            <a href="settings.html" class="nav-item">
+                <i class="fas fa-cog"></i><span>Pengaturan</span>
+            </a>
+            <a href="#" id="logoutBtn" class="nav-item">
+                <i class="fas fa-sign-out-alt"></i><span>Keluar</span>
+            </a>
+        </div>
+    </nav>
+
+    <div class="main-content" id="mainContent">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+            <div>
+                <button id="mobileMenuBtn" class="md:hidden mb-4 text-gray-600">
+                    <i class="fas fa-bars text-2xl"></i>
+                </button>
+                <div class="flex items-center gap-4 mb-4">
+                    <a href="../index.html" class="text-gray-500 hover:text-gray-800 text-sm px-4 py-2 border rounded-md">
+                        <i class="fas fa-arrow-left mr-2"></i>Kembali ke Index
+                    </a>
+                </div>
+                <h1 class="font-heading text-3xl font-bold mb-2">Dashboard</h1>
+                <p class="text-gray-600">Selamat datang kembali, <span id="adminNameDisplay" class="font-bold">Admin</span>!</p>
+            </div>
+            <div class="flex items-center space-x-4">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center overflow-hidden">
+                        <img id="adminAvatar" src="" alt="Admin" class="w-full h-full object-cover hidden">
+                        <i id="defaultAvatarIcon" class="fas fa-user text-gray-600"></i>
+                    </div>
+                    <div>
+                        <p class="font-semibold text-sm" id="adminNameSmall">Memuat...</p>
+                        <p class="text-xs text-gray-500" id="adminEmail">...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="stat-card">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Total Pendapatan</p>
+                        <p class="text-2xl font-bold text-[#C67A5C]" id="statTotalRevenue">Rp 0</p>
+                        <p class="text-xs text-gray-400">Total semua pesanan</p>
+                    </div>
+                    <div class="stat-icon sales"><i class="fas fa-wallet"></i></div>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Total Pesanan</p>
+                        <p class="text-2xl font-bold" id="statTotalOrders">0</p>
+                        <p class="text-blue-600 text-sm" id="statPendingOrders">0 Pending</p>
+                    </div>
+                    <div class="stat-icon orders"><i class="fas fa-shopping-cart"></i></div>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Total Produk</p>
+                        <p class="text-2xl font-bold" id="statTotalProducts">0</p>
+                        <p class="text-yellow-600 text-sm">Item tersedia</p>
+                    </div>
+                    <div class="stat-icon products"><i class="fas fa-box"></i></div>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Pelanggan</p>
+                        <p class="text-2xl font-bold" id="statTotalUsers">0</p>
+                        <p class="text-purple-600 text-sm">User terdaftar</p>
+                    </div>
+                    <div class="stat-icon customers"><i class="fas fa-users"></i></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid lg:grid-cols-2 gap-6 mb-8">
+            <div class="chart-container">
+                <h3 class="font-heading text-xl font-bold mb-4">Grafik Pesanan (Semua Waktu)</h3>
+                <div id="salesChart" style="height: 300px;"></div>
+            </div>
+            <div class="chart-container">
+                <h3 class="font-heading text-xl font-bold mb-4">Produk per Kategori</h3>
+                <div id="categoryChart" style="height: 300px;"></div>
+            </div>
+        </div>
+
+        <div class="recent-orders">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="font-heading text-xl font-bold">Pesanan Terbaru</h3>
+                <a href="orders.html" class="text-sm text-blue-600 hover:underline">Lihat Semua</a>
+            </div>
+            
+            <div class="hidden md:grid grid-cols-4 gap-4 pb-2 border-b text-sm text-gray-500 font-semibold mb-2" style="grid-template-columns: 2fr 1fr 1fr 1fr;">
+                <div>Pelanggan</div>
+                <div>Tanggal</div>
+                <div>Total</div>
+                <div>Status</div>
+            </div>
+
+            <div id="recentOrdersList">
+                <p class="text-center text-gray-500 py-4">Memuat data pesanan...</p>
+            </div>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-6 mt-8">
+            <div class="stat-card">
+                <h3 class="font-heading text-lg font-bold mb-4">Aksi Cepat</h3>
+                <a href="products.html" class="btn-primary w-full block text-center mb-3">
+                    <i class="fas fa-plus mr-2"></i>Kelola Produk
+                </a>
+                <button class="btn-secondary w-full" onclick="alert('Fitur ini akan segera hadir')">
+                    <i class="fas fa-file-export mr-2"></i>Download Laporan
+                </button>
+            </div>
+            
+            <div class="stat-card md:col-span-2 bg-gradient-to-r from-white to-gray-50">
+                <h3 class="font-heading text-lg font-bold mb-4 flex items-center">
+                    <i class="fas fa-user-shield text-[#C67A5C] mr-2"></i> Kelola Admin
+                </h3>
+                <p class="text-gray-600 text-sm mb-4">Tambahkan admin baru dengan memasukkan email user yang sudah terdaftar.</p>
+                
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <input type="email" id="newAdminEmail" placeholder="email.user@gmail.com" class="form-input flex-1 mb-0">
+                    <button id="btnAddAdmin" class="btn-primary whitespace-nowrap">
+                        <i class="fas fa-user-plus mr-2"></i>Jadikan Admin
+                    </button>
+                </div>
+                <p id="adminMsg" class="text-xs mt-2 h-4"></p>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // Import Firestore functions
+        import { auth, db, doc, getDoc, collection, query, where, getDocs, updateDoc, signOut, onAuthStateChanged, orderBy, limit } from '../firebase-config.js';
+
+        // ----------------------------------------------------
+        // 1. AUTHENTICATION & SECURITY CHECK
+        // ----------------------------------------------------
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                const userRef = doc(db, "users", user.uid);
+                const userSnap = await getDoc(userRef);
+
+                if (userSnap.exists()) {
+                    const userData = userSnap.data();
+                    
+                    if (userData.role !== 'admin') {
+                        alert("Akses Ditolak! Anda bukan admin.");
+                        window.location.href = '../index.html';
+                    } else {
+                        // Tampilkan Konten
+                        document.getElementById('bodyContent').classList.remove('hidden');
+                        
+                        // Update Info Profil Admin
+                        document.getElementById('adminNameDisplay').textContent = userData.name.split(' ')[0];
+                        document.getElementById('adminNameSmall').textContent = userData.name;
+                        document.getElementById('adminEmail').textContent = userData.email;
+                        if (userData.photo) {
+                            const avatar = document.getElementById('adminAvatar');
+                            avatar.src = userData.photo;
+                            avatar.classList.remove('hidden');
+                            document.getElementById('defaultAvatarIcon').classList.add('hidden');
+                        }
+
+                        // Load DATA DASHBOARD
+                        loadDashboardData();
+                    }
+                } else {
+                    window.location.href = '../index.html';
+                }
+            } else {
+                window.location.href = '../index.html';
+            }
+        });
+
+        // ----------------------------------------------------
+        // 2. LOAD REAL-TIME DATA (Stats, Charts, Orders)
+        // ----------------------------------------------------
+        async function loadDashboardData() {
+            try {
+                // A. FETCH DATA ORDERS
+                const ordersRef = collection(db, "orders");
+                // Mengambil semua order untuk hitung total
+                const ordersSnap = await getDocs(query(ordersRef, orderBy("createdAt", "desc")));
+                
+                let totalRevenue = 0;
+                let totalOrders = 0;
+                let pendingCount = 0;
+                let ordersDataForChart = []; // Array untuk chart
+                let recentOrders = []; // Array untuk 5 order terakhir
+
+                ordersSnap.forEach((doc) => {
+                    const data = doc.data();
+                    totalRevenue += Number(data.total || 0);
+                    totalOrders++;
+                    
+                    if (data.status === 'pending') pendingCount++;
+
+                    // --- MENGAMBIL DATA CUSTOMER YANG BENAR (SESUAI SCREENSHOT) ---
+                    const cust = data.customer || {};
+                    // Logic ini membaca customer.name jika ada, jika tidak baca userName (legacy)
+                    const customerName = cust.name || data.userName || data.fullName || 'Guest';
+                    const customerEmail = cust.email || data.userEmail || data.email || '';
+
+                    // Ambil 5 data teratas untuk Recent Orders
+                    if (recentOrders.length < 5) {
+                        // Handle Date: Cek apakah Timestamp Firebase atau String
+                        let dateDisplay = '-';
+                        if (data.createdAt && typeof data.createdAt.toDate === 'function') {
+                            dateDisplay = data.createdAt.toDate();
+                        } else if (data.createdAt) {
+                            dateDisplay = new Date(data.createdAt);
+                        }
+
+                        recentOrders.push({ 
+                            id: doc.id, // ORD-XXXXXX
+                            displayName: customerName, 
+                            displayEmail: customerEmail,
+                            dateObj: dateDisplay,
+                            ...data 
+                        });
+                    }
+
+                    // Data untuk Chart
+                    if (data.createdAt) {
+                        let dateChart;
+                        if (typeof data.createdAt.toDate === 'function') {
+                            dateChart = data.createdAt.toDate().toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+                        } else {
+                            dateChart = new Date(data.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+                        }
+                        ordersDataForChart.push({ date: dateChart, total: data.total });
+                    }
+                });
+
+                // Update UI Stats
+                document.getElementById('statTotalRevenue').textContent = `Rp ${totalRevenue.toLocaleString('id-ID')}`;
+                document.getElementById('statTotalOrders').textContent = totalOrders;
+                document.getElementById('statPendingOrders').textContent = `↑ ${pendingCount} Perlu diproses`;
+
+                // B. FETCH DATA PRODUCTS
+                const productsSnap = await getDocs(collection(db, "products"));
+                const productCount = productsSnap.size;
+                document.getElementById('statTotalProducts').textContent = productCount;
+
+                // Hitung Kategori untuk Chart Pie
+                let categoryCounts = {};
+                productsSnap.forEach(doc => {
+                    const cat = doc.data().category || 'Uncategorized';
+                    categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
+                });
+
+                // C. FETCH DATA USERS
+                const usersSnap = await getDocs(collection(db, "users"));
+                document.getElementById('statTotalUsers').textContent = usersSnap.size;
+
+                // D. RENDER CHART
+                renderCharts(ordersDataForChart, categoryCounts);
+
+                // E. RENDER RECENT ORDERS
+                renderRecentOrders(recentOrders);
+
+            } catch (error) {
+                console.error("Gagal memuat data dashboard:", error);
+            }
+        }
+
+        // ----------------------------------------------------
+        // 3. RENDER CHARTS (ECharts)
+        // ----------------------------------------------------
+        function renderCharts(ordersData, categoryData) {
+            // --- SALES CHART (Line Chart) ---
+            const salesByDate = {};
+            // Reverse agar urutan dari tanggal lama ke baru di grafik
+            ordersData.reverse().forEach(item => {
+                salesByDate[item.date] = (salesByDate[item.date] || 0) + item.total;
+            });
+            const dates = Object.keys(salesByDate);
+            const revenues = Object.values(salesByDate);
+
+            const salesChart = echarts.init(document.getElementById('salesChart'));
+            salesChart.setOption({
+                tooltip: { trigger: 'axis', formatter: '{b}: Rp {c}' },
+                grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+                xAxis: { type: 'category', data: dates.length ? dates : ['No Data'] },
+                yAxis: { type: 'value' },
+                series: [{
+                    data: revenues.length ? revenues : [0],
+                    type: 'line',
+                    smooth: true,
+                    lineStyle: { color: '#C67A5C', width: 3 },
+                    areaStyle: { color: 'rgba(198, 122, 92, 0.2)' }
+                }]
+            });
+
+            // --- CATEGORY CHART (Pie Chart) ---
+            const pieData = Object.keys(categoryData).map(key => ({
+                value: categoryData[key],
+                name: key
+            }));
+
+            const categoryChart = echarts.init(document.getElementById('categoryChart'));
+            categoryChart.setOption({
+                tooltip: { trigger: 'item' },
+                series: [{
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    itemStyle: { borderRadius: 5, borderColor: '#fff', borderWidth: 2 },
+                    data: pieData.length ? pieData : [{value:0, name:'No Data'}]
+                }]
+            });
+
+            window.addEventListener('resize', () => {
+                salesChart.resize();
+                categoryChart.resize();
+            });
+        }
+
+        // ----------------------------------------------------
+        // 4. RENDER RECENT ORDERS TABLE
+        // ----------------------------------------------------
+        function renderRecentOrders(orders) {
+            const container = document.getElementById('recentOrdersList');
+            if (orders.length === 0) {
+                container.innerHTML = '<p class="text-center text-gray-500 py-4">Belum ada pesanan masuk.</p>';
+                return;
+            }
+
+            let html = '';
+            orders.forEach(order => {
+                let dateStr = '-';
+                try {
+                    dateStr = order.dateObj.toLocaleDateString('id-ID', {
+                        day: 'numeric', month: 'short', year: 'numeric'
+                    });
+                } catch(e) { dateStr = 'Invalid Date'; }
+
+                const statusClass = `status-${order.status || 'pending'}`; 
+                
+                // Gunakan displayName yang sudah kita siapkan tadi
+                const name = order.displayName || 'Guest';
+                const email = order.displayEmail || '';
+                const initial = name.charAt(0).toUpperCase();
+
+                html += `
+                    <div class="order-row">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center font-bold text-gray-500">
+                                ${initial}
+                            </div>
+                            <div>
+                                <p class="font-bold text-sm text-gray-800">${name}</p>
+                                <p class="text-xs text-gray-500">${email}</p>
+                                <p class="text-[10px] text-blue-500 font-mono">#${order.id}</p>
+                            </div>
+                        </div>
+                        <div class="text-sm text-gray-600">${dateStr}</div>
+                        <div class="font-bold text-sm">Rp ${Number(order.total).toLocaleString('id-ID')}</div>
+                        <div>
+                            <span class="status-badge ${statusClass}">${order.status || 'Pending'}</span>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }   
+
+        // ----------------------------------------------------
+        // 5. ADMIN MANAGEMENT LOGIC (Existing)
+        // ----------------------------------------------------
+        const btnAddAdmin = document.getElementById('btnAddAdmin');
+        const inputAdminEmail = document.getElementById('newAdminEmail');
+        const msgDisplay = document.getElementById('adminMsg');
+
+        btnAddAdmin.addEventListener('click', async () => {
+            const email = inputAdminEmail.value.trim();
+            if (!email) {
+                msgDisplay.textContent = "Mohon masukkan email.";
+                msgDisplay.className = "text-xs mt-2 text-red-500";
+                return;
+            }
+            btnAddAdmin.disabled = true;
+            btnAddAdmin.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Proses...';
+
+            try {
+                const usersRef = collection(db, "users");
+                const q = query(usersRef, where("email", "==", email));
+                const querySnapshot = await getDocs(q);
+
+                if (querySnapshot.empty) {
+                    msgDisplay.textContent = "User belum terdaftar di sistem.";
+                    msgDisplay.className = "text-xs mt-2 text-red-500";
+                } else {
+                    querySnapshot.forEach(async (document) => {
+                        await updateDoc(doc(db, "users", document.id), { role: "admin" });
+                        msgDisplay.textContent = `Sukses! ${email} jadi Admin.`;
+                        msgDisplay.className = "text-xs mt-2 text-green-600 font-bold";
+                        inputAdminEmail.value = "";
+                    });
+                }
+            } catch (error) {
+                msgDisplay.textContent = "Error: " + error.message;
+            } finally {
+                btnAddAdmin.disabled = false;
+                btnAddAdmin.innerHTML = '<i class="fas fa-user-plus mr-2"></i>Jadikan Admin';
+            }
+        });
+
+        // Logout
+        document.getElementById('logoutBtn').addEventListener('click', async (e) => {
+            e.preventDefault();
+            if (confirm('Yakin keluar?')) {
+                await signOut(auth);
+                window.location.href = '../index.html';
+            }
+        });
+
+        // Mobile Menu
+        document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+            document.getElementById('sidebar').classList.toggle('open');
+        });
+    </script>
+</body>
+</html>

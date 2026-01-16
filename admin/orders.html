@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manajemen Pesanan - BROSKY Fashion</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Oranienbaum&family=Unna:wght@400;700&family=Quattrocento+Sans:wght@400;700&family=Hedvig+Letters+Sans&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-color: #F8F7F4;
+            --primary-color: #2D2D2D;
+            --secondary-color: #A9A9A9;
+            --accent-color: #C67A5C;
+            --text-dark: #2D2D2D;
+            --text-light: #F8F7F4;
+        }
+        
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            font-family: 'Quattrocento Sans', sans-serif;
+        }
+        
+        .font-display { font-family: 'Oranienbaum', serif; }
+        .font-heading { font-family: 'Unna', serif; }
+        
+        .sidebar {
+            background: white;
+            width: 250px;
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            border-right: 1px solid #E5E5E5;
+            z-index: 50;
+            overflow-y: auto;
+        }
+        
+        .main-content {
+            margin-left: 250px;
+            padding: 24px;
+        }
+        
+        .order-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+        }
+        
+        .order-card:hover {
+            box-shadow: 0 8px 30px rgba(0,0,0,0.1);
+        }
+        
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            color: var(--secondary-color);
+            text-decoration: none;
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+        }
+        
+        .nav-item:hover, .nav-item.active {
+            color: var(--accent-color);
+            background-color: rgba(198,122,92,0.05);
+            border-left-color: var(--accent-color);
+        }
+        
+        .nav-item i { width: 20px; margin-right: 12px; text-align: center; }
+
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+        }
+        
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--accent-color);
+            margin-bottom: 8px;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            max-width: 800px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <nav class="sidebar">
+        <div class="p-6 border-b border-gray-200">
+            <h1 class="font-display text-2xl font-bold text-gray-900">BROSKY</h1>
+            <p class="text-sm text-gray-500">Admin Dashboard</p>
+        </div>
+        
+        <div class="py-6">
+            <a href="dashboard.html" class="nav-item">
+                <i class="fas fa-chart-line"></i>
+                <span>Dashboard</span>
+            </a>
+            <a href="products.html" class="nav-item">
+                <i class="fas fa-box"></i>
+                <span>Produk</span>
+            </a>
+            <a href="orders.html" class="nav-item active">
+                <i class="fas fa-shopping-cart"></i>
+                <span>Pesanan</span>
+            </a>
+            <a href="settings.html" class="nav-item">
+                <i class="fas fa-cog"></i><span>Pengaturan</span>
+            </a>
+            <a href="#" class="nav-item" onclick="window.logout()">
+                <i class="fas fa-sign-out-alt"></i>
+                <span>Keluar</span>
+            </a>
+        </div>
+    </nav>
+
+    <div class="main-content">
+        <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-8 gap-4">
+            <div>
+                <div class="flex items-center gap-4 mb-4">
+                    <a href="../index.html" class="text-gray-500 hover:text-gray-800 text-sm px-4 py-2 border rounded-md">
+                        <i class="fas fa-arrow-left mr-2"></i>Kembali ke Index
+                    </a>
+                </div>
+                <h1 class="font-heading text-3xl font-bold mb-2">Manajemen Pesanan</h1>
+                <p class="text-gray-600">Kelola dan proses pesanan pelanggan secara Realtime.</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+            <div class="stat-card">
+                <div class="stat-number" id="pendingCount">0</div>
+                <div class="text-sm text-gray-500">Menunggu Verifikasi</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="processingCount">0</div>
+                <div class="text-sm text-gray-500">Diproses</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="shippedCount">0</div>
+                <div class="text-sm text-gray-500">Dikirim</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="deliveredCount">0</div>
+                <div class="text-sm text-gray-500">Terkirim</div>
+            </div>
+        </div>
+
+        <div class="flex flex-col md:flex-row gap-4 mb-6 bg-white p-4 rounded-lg shadow-sm">
+            <div class="flex-1 relative">
+                <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                <input type="text" id="searchInput" placeholder="Cari ID Pesanan atau Nama Pelanggan..." class="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500">
+            </div>
+            <select id="statusFilter" class="p-2 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500">
+                <option value="">Semua Status</option>
+                <option value="pending">Menunggu Verifikasi</option>
+                <option value="verified">Terverifikasi</option>
+                <option value="processing">Diproses</option>
+                <option value="shipped">Dikirim</option>
+                <option value="delivered">Terkirim</option>
+            </select>
+            <select id="dateFilter" class="p-2 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500">
+                <option value="">Semua Tanggal</option>
+                <option value="today">Hari Ini</option>
+            </select>
+        </div>
+
+        <div id="ordersContainer" class="space-y-4">
+            </div>
+    </div>
+
+    <div id="orderModal" class="modal">
+        <div class="modal-content">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="font-heading text-xl font-bold">Detail Pesanan</h3>
+                    <button id="closeModal" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                
+                <div id="orderDetailContent">
+                    </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { 
+            db, 
+            collection, 
+            query, 
+            orderBy, 
+            onSnapshot, 
+            doc, 
+            updateDoc, 
+            deleteDoc 
+        } from '../firebase-config.js';
+
+        class AdminOrders {
+            constructor() {
+                this.orders = [];
+                this.filters = {
+                    search: '',
+                    status: '',
+                    date: ''
+                };
+                this.init();
+            }
+
+            init() {
+                this.setupEventListeners();
+                this.fetchOrders();
+            }
+
+            // ==========================================
+            // 1. FETCH DATA (DISESUAIKAN DENGAN SCREENSHOT)
+            // ==========================================
+            fetchOrders() {
+                const container = document.getElementById('ordersContainer');
+                container.innerHTML = '<div class="text-center py-12"><i class="fas fa-spinner fa-spin text-4xl text-gray-300"></i><p class="mt-2 text-gray-500">Memuat data pesanan...</p></div>';
+
+                // Query urutkan berdasarkan createdAt terbaru
+                const q = query(collection(db, "orders"), orderBy("createdAt", "desc"));
+
+                onSnapshot(q, (snapshot) => {
+                    this.orders = snapshot.docs.map(doc => {
+                        const data = doc.data();
+                        
+                        // 1. HANDLER TANGGAL (Penting!)
+                        // Data kamu pakai Firestore Timestamp, harus di-convert ke JS Date
+                        let dateObj = new Date();
+                        if (data.createdAt && typeof data.createdAt.toDate === 'function') {
+                            dateObj = data.createdAt.toDate();
+                        } else if (data.createdAt) {
+                            dateObj = new Date(data.createdAt);
+                        }
+
+                        // 2. HANDLER CUSTOMER (Hybrid)
+                        // Cek apakah ada object 'customer' (seperti di screenshot), kalau tidak ada ambil dari root (userName)
+                        const custMap = data.customer || {};
+                        
+                        const cName = custMap.name || data.userName || data.fullName || 'Guest';
+                        const cEmail = custMap.email || data.userEmail || data.email || '-';
+                        const cPhone = custMap.phone || data.phone || '-';
+                        const cAddress = custMap.address || data.address || '-';
+
+                        return {
+                            id: doc.id, // Ini akan menangkap "ORD-053951" atau "IUsf..."
+                            orderIdDisplay: doc.id, 
+                            ...data,
+                            customer: {
+                                name: cName,
+                                email: cEmail,
+                                phone: cPhone,
+                                address: cAddress
+                            },
+                            // Pastikan items aman jika kosong
+                            items: data.items || [], 
+                            orderDate: dateObj,
+                            // Pastikan total menjadi angka
+                            total: Number(data.total || 0)
+                        };
+                    });
+
+                    this.renderOrders();
+                    this.updateStats(); 
+                }, (error) => {
+                    console.error("Error fetching orders:", error);
+                    container.innerHTML = `<div class="text-center py-12 text-red-500">Gagal memuat data (Cek Console / Matikan AdBlock).<br>${error.message}</div>`;
+                });
+            }
+
+            // ==========================================
+            // 2. LOGIC STATISTIK
+            // ==========================================
+            updateStats() {
+                const stats = this.orders.reduce((acc, order) => {
+                    // Default ke 'pending' jika status kosong
+                    const status = order.status || 'pending';
+                    acc[status] = (acc[status] || 0) + 1;
+                    return acc;
+                }, {});
+
+                document.getElementById('pendingCount').textContent = stats.pending || 0;
+                // Gabung verified & processing
+                const totalProcessing = (stats.processing || 0) + (stats.verified || 0);
+                document.getElementById('processingCount').textContent = totalProcessing;
+                document.getElementById('shippedCount').textContent = stats.shipped || 0;
+                document.getElementById('deliveredCount').textContent = stats.delivered || 0;
+            }
+
+            // ==========================================
+            // 3. RENDER TAMPILAN
+            // ==========================================
+            renderOrders() {
+                const filteredOrders = this.getFilteredOrders();
+                const container = document.getElementById('ordersContainer');
+
+                if (filteredOrders.length === 0) {
+                    container.innerHTML = `
+                        <div class="text-center py-12 bg-white rounded-lg shadow-sm">
+                            <i class="fas fa-shopping-cart text-6xl text-gray-200 mb-4"></i>
+                            <h3 class="text-lg font-semibold text-gray-500">Tidak ada pesanan</h3>
+                            <p class="text-gray-400 text-sm">Belum ada data yang sesuai filter.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = filteredOrders.map(order => `
+                    <div class="bg-white rounded-lg shadow-sm p-6 border border-gray-100 hover:shadow-md transition-shadow">
+                        <div class="flex flex-col md:flex-row justify-between md:items-center mb-4 pb-4 border-b border-gray-50 gap-4">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-bold text-lg text-gray-800">#${order.orderIdDisplay}</span>
+                                    <span class="text-xs text-gray-400">• ${this.formatDate(order.orderDate)}</span>
+                                </div>
+                            </div>
+                            <span class="px-3 py-1 rounded-full text-xs font-semibold w-fit ${this.getStatusClass(order.status)}">
+                                ${this.getStatusLabel(order.status)}
+                            </span>
+                        </div>
+                        
+                        <div class="flex items-start gap-4 mb-4">
+                            <div class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 flex-shrink-0">
+                                <i class="fas fa-user"></i>
+                            </div>
+                            <div>
+                                <div class="font-semibold text-gray-900">${order.customer.name}</div>
+                                <div class="text-sm text-gray-500">${order.customer.email}</div>
+                                <div class="text-xs text-gray-400 mt-1"><i class="fab fa-whatsapp"></i> ${order.customer.phone}</div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-gray-50 rounded p-3 mb-4 space-y-2">
+                            ${order.items.map(item => {
+                                // PERBAIKAN: Handle 'qty' (data kamu) vs 'quantity' (kode lama)
+                                const quantity = item.qty || item.quantity || 1;
+                                return `
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-700">${item.name} <span class="text-gray-400">x${quantity}</span></span>
+                                    <span class="font-medium">Rp ${(item.price * quantity).toLocaleString()}</span>
+                                </div>
+                                `;
+                            }).join('')}
+                        </div>
+                        
+                        <div class="flex justify-between items-center mb-6">
+                            <span class="text-gray-600 font-medium">Total Tagihan</span>
+                            <span class="text-xl font-bold text-gray-800">Rp ${order.total.toLocaleString()}</span>
+                        </div>
+                        
+                        ${order.paymentProof ? `
+                        <div class="mb-4">
+                            <a href="${order.paymentProof}" target="_blank" class="text-sm text-blue-600 hover:underline flex items-center">
+                                <i class="fas fa-image mr-2"></i> Lihat Bukti Transfer
+                            </a>
+                        </div>
+                        ` : ''}
+
+                        <div class="flex flex-wrap gap-2 pt-2 border-t border-gray-50">
+                            <button onclick="window.adminOrders.viewDetail('${order.id}')" class="px-3 py-2 text-sm rounded border border-gray-200 hover:bg-gray-50 text-gray-700 transition-colors">
+                                <i class="fas fa-eye mr-1"></i> Detail
+                            </button>
+                            ${this.getActionButtons(order)}
+                            <button onclick="window.adminOrders.deleteOrder('${order.id}')" class="ml-auto px-3 py-2 text-sm text-red-500 hover:text-red-700 hover:bg-red-50 rounded transition-colors">
+                                <i class="fas fa-trash"></i> Hapus
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // ==========================================
+            // 4. HELPER & BUTTONS
+            // ==========================================
+            
+            getActionButtons(order) {
+                // ... (Kode tombol sama seperti sebelumnya, tidak perlu diubah) ...
+                if (order.status === 'pending') {
+                    return `
+                        <button onclick="window.adminOrders.updateStatus('${order.id}', 'verified')" class="bg-green-500 hover:bg-green-600 text-white text-sm px-4 py-2 rounded transition-colors">
+                            <i class="fas fa-check mr-1"></i> Verifikasi
+                        </button>`;
+                } else if (order.status === 'verified') {
+                    return `
+                        <button onclick="window.adminOrders.updateStatus('${order.id}', 'processing')" class="bg-yellow-500 hover:bg-yellow-600 text-white text-sm px-4 py-2 rounded transition-colors">
+                            <i class="fas fa-box-open mr-1"></i> Proses
+                        </button>`;
+                } else if (order.status === 'processing') {
+                    return `
+                        <button onclick="window.adminOrders.shipOrder('${order.id}')" class="bg-blue-600 hover:bg-blue-700 text-white text-sm px-4 py-2 rounded transition-colors">
+                            <i class="fas fa-shipping-fast mr-1"></i> Kirim
+                        </button>`;
+                } else if (order.status === 'shipped') {
+                    return `
+                        <button onclick="window.adminOrders.updateStatus('${order.id}', 'delivered')" class="bg-purple-600 hover:bg-purple-700 text-white text-sm px-4 py-2 rounded transition-colors">
+                            <i class="fas fa-check-double mr-1"></i> Selesai
+                        </button>`;
+                }
+                return '';
+            }
+
+            async updateStatus(orderId, newStatus, extraData = {}) {
+                try {
+                    const orderRef = doc(db, "orders", orderId);
+                    await updateDoc(orderRef, { status: newStatus, ...extraData });
+                } catch (error) {
+                    alert("Error: " + error.message);
+                }
+            }
+
+            async deleteOrder(orderId) {
+                if (confirm("Hapus pesanan ini permanen?")) {
+                    try {
+                        await deleteDoc(doc(db, "orders", orderId));
+                    } catch (error) {
+                        alert("Gagal hapus: " + error.message);
+                    }
+                }
+            }
+
+            shipOrder(orderId) {
+                const resi = prompt("Masukkan No. Resi:");
+                if (resi) {
+                    this.updateStatus(orderId, 'shipped', { trackingNumber: resi });
+                }
+            }
+
+            getStatusClass(status) {
+                const classes = {
+                    'pending': 'bg-yellow-100 text-yellow-800',
+                    'verified': 'bg-blue-100 text-blue-800',
+                    'processing': 'bg-indigo-100 text-indigo-800',
+                    'shipped': 'bg-blue-200 text-blue-900',
+                    'delivered': 'bg-green-100 text-green-800',
+                    'cancelled': 'bg-red-100 text-red-800'
+                };
+                return classes[status] || 'bg-gray-100 text-gray-800';
+            }
+
+            getStatusLabel(status) {
+                const labels = {
+                    'pending': 'Menunggu Verifikasi',
+                    'verified': 'Terverifikasi',
+                    'processing': 'Diproses',
+                    'shipped': 'Dikirim',
+                    'delivered': 'Selesai',
+                    'cancelled': 'Dibatalkan'
+                };
+                return labels[status] || status;
+            }
+
+            formatDate(date) {
+                try {
+                    return new Intl.DateTimeFormat('id-ID', {
+                        dateStyle: 'medium',
+                        timeStyle: 'short'
+                    }).format(date);
+                } catch (e) {
+                    return 'Tanggal Error';
+                }
+            }
+
+            getFilteredOrders() {
+                return this.orders.filter(order => {
+                    const search = this.filters.search;
+                    const matchSearch = order.id.toLowerCase().includes(search) || 
+                                      order.customer.name.toLowerCase().includes(search);
+                    const matchStatus = this.filters.status ? order.status === this.filters.status : true;
+                    
+                    let matchDate = true;
+                    if(this.filters.date === 'today') {
+                        const today = new Date().toDateString();
+                        matchDate = new Date(order.orderDate).toDateString() === today;
+                    }
+                    
+                    return matchSearch && matchStatus && matchDate;
+                });
+            }
+
+            setupEventListeners() {
+                document.getElementById('searchInput').addEventListener('input', (e) => {
+                    this.filters.search = e.target.value.toLowerCase();
+                    this.renderOrders();
+                });
+                document.getElementById('statusFilter').addEventListener('change', (e) => {
+                    this.filters.status = e.target.value;
+                    this.renderOrders();
+                });
+                document.getElementById('dateFilter').addEventListener('change', (e) => {
+                    this.filters.date = e.target.value;
+                    this.renderOrders();
+                });
+                
+                const modal = document.getElementById('orderModal');
+                const closeBtn = document.getElementById('closeModal');
+                
+                closeBtn.onclick = () => modal.style.display = 'none';
+                window.onclick = (e) => {
+                    if (e.target === modal) modal.style.display = 'none';
+                }
+            }
+
+            viewDetail(orderId) {
+                const order = this.orders.find(o => o.id === orderId);
+                if(!order) return;
+                
+                const content = document.getElementById('orderDetailContent');
+                const modal = document.getElementById('orderModal');
+                
+                content.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="p-4 bg-gray-50 rounded border border-gray-100">
+                            <div class="grid grid-cols-2 gap-4 text-sm">
+                                <div>
+                                    <p class="text-gray-500">ID Pesanan</p>
+                                    <p class="font-bold text-gray-900">#${order.orderIdDisplay}</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-500">Status</p>
+                                    <span class="inline-block mt-1 px-2 py-0.5 rounded text-xs font-semibold ${this.getStatusClass(order.status)}">
+                                        ${this.getStatusLabel(order.status)}
+                                    </span>
+                                </div>
+                                <div>
+                                    <p class="text-gray-500">Pelanggan</p>
+                                    <p class="font-medium">${order.customer.name}</p>
+                                    <p class="text-xs text-gray-500">${order.customer.email}</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-500">Total</p>
+                                    <p class="font-bold text-lg text-blue-600">Rp ${order.total.toLocaleString()}</p>
+                                </div>
+                            </div>
+                            <div class="mt-4 pt-4 border-t border-gray-200">
+                                <p class="text-gray-500 text-xs">Alamat:</p>
+                                <p class="font-medium">${order.customer.address}</p>
+                            </div>
+                            ${order.paymentProof ? `
+                                <div class="mt-4 pt-4 border-t border-gray-200">
+                                    <p class="text-gray-500 text-xs mb-2">Bukti Transfer:</p>
+                                    <a href="${order.paymentProof}" target="_blank">
+                                        <img src="${order.paymentProof}" class="h-32 object-contain border rounded">
+                                    </a>
+                                </div>
+                            ` : ''}
+                        </div>
+                        
+                        <div>
+                            <h4 class="font-bold text-gray-800 border-b pb-2 mb-3">Item</h4>
+                            <div class="space-y-3">
+                                ${order.items.map(i => {
+                                    const qty = i.qty || i.quantity || 1;
+                                    return `
+                                    <div class="flex justify-between items-center text-sm">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-10 h-10 bg-gray-100 rounded flex items-center justify-center">
+                                                <i class="fas fa-tshirt text-gray-400"></i>
+                                            </div>
+                                            <div>
+                                                <p class="font-medium text-gray-900">${i.name}</p>
+                                                <p class="text-gray-500 text-xs">Qty: ${qty}</p>
+                                            </div>
+                                        </div>
+                                        <p class="font-medium">Rp ${(i.price * qty).toLocaleString()}</p>
+                                    </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+                        
+                        <div class="flex justify-end pt-4 border-t gap-2">
+                             ${this.getActionButtons(order)}
+                        </div>
+                    </div>
+                `;
+                modal.style.display = 'flex';
+            }
+        }
+
+        window.adminOrders = new AdminOrders();
+        
+        window.logout = function() {
+            if (confirm('Keluar?')) window.location.href = '../index.html';
+        }
+    </script>
+</body>
+</html>

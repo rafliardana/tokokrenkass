@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Riwayat Pembelian - BROSKY Fashion</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Oranienbaum&family=Unna:wght@400;700&family=Quattrocento+Sans:wght@400;700&family=Hedvig+Letters+Sans&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-color: #F8F7F4;
+            --primary-color: #2D2D2D;
+            --secondary-color: #A9A9A9;
+            --accent-color: #C67A5C;
+            --text-dark: #2D2D2D;
+            --text-light: #F8F7F4;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            font-family: 'Quattrocento Sans', sans-serif;
+        }
+
+        .font-display {
+            font-family: 'Oranienbaum', serif;
+        }
+
+        .font-heading {
+            font-family: 'Unna', serif;
+        }
+
+        .btn-primary {
+            background-color: var(--accent-color);
+            color: white;
+            padding: 14px 28px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .btn-primary:hover {
+            background-color: #B56A4A;
+        }
+
+        .order-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+        }
+
+        .order-card:hover {
+            box-shadow: 0 8px 30px rgba(0,0,0,0.1);
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-align: center;
+            display: inline-block;
+        }
+
+        .status-pending {
+            background-color: #FEF3C7;
+            color: #92400E;
+        }
+
+        .status-verified {
+            background-color: #DBEAFE;
+            color: #1E40AF;
+        }
+
+        .status-processing {
+            background-color: #DBEAFE;
+            color: #1E40AF;
+        }
+
+        .status-shipped {
+            background-color: #D1FAE5;
+            color: #065F46;
+        }
+
+        .status-delivered {
+            background-color: #E0E7FF;
+            color: #3730A3;
+        }
+
+        .status-cancelled {
+            background-color: #FEE2E2;
+            color: #991B1B;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            color: var(--secondary-color);
+            margin-bottom: 16px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full bg-white/95 backdrop-blur-sm z-50 border-b border-gray-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center py-4">
+                <div class="flex items-center">
+                    <a href="index.html" class="font-display text-2xl font-bold text-gray-900">BROSKY</a>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="index.html" class="text-gray-600 hover:text-gray-900">
+                        <i class="fas fa-home"></i> Beranda
+                    </a>
+                    <div id="userMenu" class="hidden flex items-center space-x-4">
+                        <span id="userName" class="text-gray-600"></span>
+                        <button id="logoutBtn" class="text-gray-600 hover:text-gray-900">
+                            <i class="fas fa-sign-out-alt"></i> Logout
+                        </button>
+                    </div>
+                    <button id="loginBtn" class="bg-gray-900 text-white px-4 py-2 rounded-lg hover:bg-gray-800">
+                        <i class="fas fa-sign-in-alt"></i> Login
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="max-w-4xl mx-auto px-4 py-12 pt-24">
+        <div class="text-center mb-10">
+            <h1 class="font-display text-3xl font-bold">Riwayat Pembelian</h1>
+            <p class="text-gray-500">Lihat semua pesanan dan status pembayaran Anda</p>
+        </div>
+
+        <div id="ordersContainer">
+            <!-- Orders will be loaded here -->
+        </div>
+
+        <div id="loadingSpinner" class="text-center py-12">
+            <i class="fas fa-spinner fa-spin text-3xl text-gray-400"></i>
+            <p class="text-gray-500 mt-4">Memuat riwayat pembelian...</p>
+        </div>
+
+        <div id="emptyState" class="empty-state hidden">
+            <i class="fas fa-shopping-bag"></i>
+            <h3 class="text-xl font-semibold mb-2">Belum ada pembelian</h3>
+            <p class="text-gray-500 mb-6">Anda belum melakukan pembelian apapun.</p>
+            <a href="index.html" class="btn-primary">Mulai Belanja</a>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-12 mt-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <div>
+                    <h3 class="font-display text-xl font-bold mb-4">BROSKY</h3>
+                    <p class="text-gray-400">Fashion modern untuk gaya hidup Anda.</p>
+                </div>
+                <div>
+                    <h4 class="font-semibold mb-4">Produk</h4>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><a href="#" class="hover:text-white">Semua Produk</a></li>
+                        <li><a href="#" class="hover:text-white">Koleksi Terbaru</a></li>
+                        <li><a href="#" class="hover:text-white">Diskon</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-semibold mb-4">Bantuan</h4>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><a href="#" class="hover:text-white">Cara Order</a></li>
+                        <li><a href="#" class="hover:text-white">Pengiriman</a></li>
+                        <li><a href="#" class="hover:text-white">Pengembalian</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-semibold mb-4">Kontak</h4>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><i class="fas fa-envelope mr-2"></i>info@brosky.com</li>
+                        <li><i class="fas fa-phone mr-2"></i>+62 123 456 789</li>
+                        <li><i class="fas fa-map-marker-alt mr-2"></i>Jakarta, Indonesia</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
+                <p>&copy; 2024 BROSKY Fashion. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script type="module">
+        import { auth, db, collection, query, where, getDocs, orderBy, onAuthStateChanged, signOut } from './firebase-config.js';
+
+        class PurchaseHistory {
+            constructor() {
+                this.currentUser = null;
+                this.init();
+            }
+
+            init() {
+                this.setupAuth();
+                this.checkUrlParams();
+            }
+
+            setupAuth() {
+                onAuthStateChanged(auth, (user) => {
+                    this.currentUser = user;
+                    if (user) {
+                        document.getElementById('loginBtn').classList.add('hidden');
+                        document.getElementById('userMenu').classList.remove('hidden');
+                        document.getElementById('userName').textContent = user.displayName || user.email;
+                        this.loadOrders();
+                    } else {
+                        document.getElementById('loginBtn').classList.remove('hidden');
+                        document.getElementById('userMenu').classList.add('hidden');
+                        document.getElementById('ordersContainer').innerHTML = '<div class="text-center py-12"><p class="text-gray-500">Silakan login untuk melihat riwayat pembelian.</p></div>';
+                        document.getElementById('loadingSpinner').classList.add('hidden');
+                    }
+                });
+
+                // Login button
+                document.getElementById('loginBtn').addEventListener('click', () => {
+                    window.location.href = 'index.html';
+                });
+
+                // Logout
+                document.getElementById('logoutBtn').addEventListener('click', async () => {
+                    await signOut(auth);
+                    window.location.href = 'index.html';
+                });
+            }
+
+            async loadOrders() {
+                if (!this.currentUser) return;
+
+                document.getElementById('loadingSpinner').classList.remove('hidden');
+                document.getElementById('emptyState').classList.add('hidden');
+
+                try {
+                    const ordersRef = collection(db, 'orders');
+                    const q = query(ordersRef, where('userId', '==', this.currentUser.uid), orderBy('createdAt', 'desc'));
+                    const querySnapshot = await getDocs(q);
+
+                    document.getElementById('loadingSpinner').classList.add('hidden');
+
+                    if (querySnapshot.empty) {
+                        document.getElementById('emptyState').classList.remove('hidden');
+                        return;
+                    }
+
+                    this.renderOrders(querySnapshot.docs);
+                } catch (error) {
+                    console.error('Error loading orders:', error);
+                    document.getElementById('loadingSpinner').classList.add('hidden');
+                    document.getElementById('ordersContainer').innerHTML = '<div class="text-center py-12"><p class="text-red-500">Terjadi kesalahan saat memuat data.</p></div>';
+                }
+            }
+
+            renderOrders(orderDocs) {
+                const container = document.getElementById('ordersContainer');
+                let html = '';
+
+                orderDocs.forEach(doc => {
+                    const order = doc.data();
+                    const orderDate = order.createdAt ? new Date(order.createdAt.toDate()).toLocaleDateString('id-ID') : 'N/A';
+                    const statusClass = `status-${order.status || 'pending'}`;
+                    const statusText = this.getStatusText(order.status || 'pending');
+
+                    html += `
+                        <div class="order-card">
+                            <div class="flex justify-between items-start mb-4">
+                                <div>
+                                    <h3 class="font-semibold text-lg">Order #${order.id || doc.id}</h3>
+                                    <p class="text-gray-500 text-sm">Tanggal: ${orderDate}</p>
+                                </div>
+                                <span class="status-badge ${statusClass}">${statusText}</span>
+                            </div>
+                            <div class="grid md:grid-cols-2 gap-4 mb-4">
+                                <div>
+                                    <p class="text-sm text-gray-600">Total Pembayaran</p>
+                                    <p class="font-semibold text-lg">Rp ${Number(order.total || 0).toLocaleString('id-ID')}</p>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-600">Metode Pembayaran</p>
+                                    <p class="font-semibold">${order.paymentMethod || 'Transfer Bank'}</p>
+                                </div>
+                            </div>
+                            ${order.items ? `
+                                <div class="border-t pt-4">
+                                    <p class="text-sm text-gray-600 mb-2">Produk:</p>
+                                    <div class="space-y-1">
+                                        ${order.items.map(item => `<p class="text-sm">${item.name} (x${item.quantity})</p>`).join('')}
+                                    </div>
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                });
+
+                container.innerHTML = html;
+            }
+
+            getStatusText(status) {
+                const statusMap = {
+                    'pending': 'Menunggu Verifikasi',
+                    'verified': 'Terverifikasi',
+                    'processing': 'Sedang Diproses',
+                    'shipped': 'Dikirim',
+                    'delivered': 'Diterima',
+                    'cancelled': 'Dibatalkan'
+                };
+                return statusMap[status] || 'Unknown';
+            }
+
+            checkUrlParams() {
+                const urlParams = new URLSearchParams(window.location.search);
+                const orderId = urlParams.get('orderId');
+                if (orderId) {
+                    // Optional: Highlight specific order or scroll to it
+                    console.log('Order ID from URL:', orderId);
+                }
+            }
+        }
+
+        new PurchaseHistory();
+    </script>
+</body>
+</html>

@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pengaturan - BROSKY Fashion</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Oranienbaum&family=Unna:wght@400;700&family=Quattrocento+Sans:wght@400;700&family=Hedvig+Letters+Sans&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-color: #F8F7F4;
+            --primary-color: #2D2D2D;
+            --secondary-color: #A9A9A9;
+            --accent-color: #C67A5C;
+            --text-dark: #2D2D2D;
+            --text-light: #F8F7F4;
+        }
+        
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            font-family: 'Quattrocento Sans', sans-serif;
+        }
+        
+        .font-display {
+            font-family: 'Oranienbaum', serif;
+        }
+        
+        .font-heading {
+            font-family: 'Unna', serif;
+        }
+        
+        .font-ui {
+            font-family: 'Hedvig Letters Sans', sans-serif;
+        }
+        
+        .sidebar {
+            background: white;
+            width: 250px;
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            border-right: 1px solid #E5E5E5;
+            z-index: 50;
+            overflow-y: auto;
+        }
+        
+        .main-content {
+            margin-left: 250px;
+            padding: 24px;
+        }
+        
+        .settings-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #E5E5E5;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            font-size: 16px;
+        }
+        
+        .form-input:focus {
+            border-color: var(--accent-color);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(198,122,92,0.1);
+        }
+        
+        .form-label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--primary-color);
+        }
+        
+        .form-textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+        
+        .btn-primary {
+            background-color: var(--accent-color);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            font-size: 16px;
+        }
+        
+        .btn-primary:hover {
+            background-color: #B56A4A;
+        }
+        
+        .btn-secondary {
+            background-color: transparent;
+            color: var(--primary-color);
+            padding: 12px 24px;
+            border: 2px solid var(--primary-color);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            font-size: 16px;
+        }
+        
+        .btn-secondary:hover {
+            background-color: var(--primary-color);
+            color: var(--text-light);
+        }
+        
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            color: var(--secondary-color);
+            text-decoration: none;
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+        }
+        
+        .nav-item:hover,
+        .nav-item.active {
+            color: var(--accent-color);
+            background-color: rgba(198,122,92,0.05);
+            border-left-color: var(--accent-color);
+        }
+        
+        .nav-item i {
+            width: 20px;
+            margin-right: 12px;
+            text-align: center;
+        }
+        
+        .qris-upload {
+            border: 2px dashed var(--secondary-color);
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #FAFAFA;
+        }
+        
+        .qris-upload:hover {
+            border-color: var(--accent-color);
+            background: rgba(198,122,92,0.02);
+        }
+        
+        .qris-preview {
+            max-width: 300px;
+            border-radius: 12px;
+            margin: 16px auto;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+        }
+        
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+        
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 24px;
+        }
+        
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        
+        input:checked + .slider {
+            background-color: var(--accent-color);
+        }
+        
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+        
+        .alert {
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+        
+        .alert-success {
+            background-color: #D1FAE5;
+            border: 1px solid #6EE7B7;
+            color: #065F46;
+        }
+        
+        .alert-info {
+            background-color: #DBEAFE;
+            border: 1px solid #93C5FD;
+            color: #1E40AF;
+        }
+        
+        .alert-warning {
+            background-color: #FEF3C7;
+            border: 1px solid #FCD34D;
+            color: #92400E;
+        }
+        
+        .shipping-zones {
+            border: 1px solid #E5E5E5;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .shipping-zone {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+            border-bottom: 1px solid #E5E5E5;
+        }
+        
+        .shipping-zone:last-child {
+            border-bottom: none;
+        }
+        
+        .zone-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .btn-danger {
+            background-color: #DC2626;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        
+        .btn-danger:hover {
+            background-color: #B91C1C;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .section-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #F3F4F6;
+        }
+        
+        .section-header i {
+            font-size: 24px;
+            color: var(--accent-color);
+            margin-right: 12px;
+        }
+        
+        .section-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+            }
+            
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <nav class="sidebar">
+        <div class="p-6 border-b border-gray-200">
+            <h1 class="font-display text-2xl font-bold text-gray-900">BROSKY</h1>
+            <p class="text-sm text-gray-500">Admin Dashboard</p>
+        </div>
+        
+        <div class="py-6">
+            <a href="dashboard.html" class="nav-item">
+                <i class="fas fa-chart-line"></i>
+                <span>Dashboard</span>
+            </a>
+            <a href="products.html" class="nav-item">
+                <i class="fas fa-box"></i>
+                <span>Produk</span>
+            </a>
+            <a href="orders.html" class="nav-item">
+                <i class="fas fa-shopping-cart"></i>
+                <span>Pesanan</span>
+            </a>
+            <a href="settings.html" class="nav-item active">
+                <i class="fas fa-cog"></i>
+                <span>Pengaturan</span>
+            </a>
+            <a href="#" class="nav-item" onclick="logout()">
+                <i class="fas fa-sign-out-alt"></i>
+                <span>Keluar</span>
+            </a>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Header -->
+        <div class="mb-8">
+            <h1 class="font-heading text-3xl font-bold mb-2">Pengaturan Toko</h1>
+            <p class="text-gray-600">Kelola konfigurasi dan preferensi toko Anda.</p>
+        </div>
+
+        <!-- Store Information -->
+        <div class="settings-card">
+            <div class="section-header">
+                <i class="fas fa-store"></i>
+                <h2 class="section-title">Informasi Toko</h2>
+            </div>
+            
+            <form id="storeForm" class="space-y-6">
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="form-label">Nama Toko *</label>
+                        <input type="text" id="storeName" class="form-input" value="BROSKY Fashion" required>
+                    </div>
+                    <div>
+                        <label class="form-label">Email Toko *</label>
+                        <input type="email" id="storeEmail" class="form-input" value="support@BROSKY.id" required>
+                    </div>
+                </div>
+                
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="form-label">Telepon *</label>
+                        <input type="tel" id="storePhone" class="form-input" value="+62 812-3456-7890" required>
+                    </div>
+                    <div>
+                        <label class="form-label">WhatsApp</label>
+                        <input type="tel" id="storeWhatsApp" class="form-input" value="+62 812-3456-7890">
+                    </div>
+                </div>
+                
+                <div class="grid md:grid-cols-3 gap-6">
+                    <div>
+                        <label class="form-label">Nama Bank</label>
+                        <input type="text" id="bankName" class="form-input" placeholder="Contoh: BCA" value="BCA">
+                    </div>
+                    <div>
+                        <label class="form-label">Nomor Rekening</label>
+                        <input type="text" id="bankNumber" class="form-input" placeholder="Contoh: 123-456-7890" value="123-456-7890">
+                    </div>
+                    <div>
+                        <label class="form-label">Atas Nama</label>
+                        <input type="text" id="bankHolder" class="form-input" placeholder="Contoh: BROSKY STORE" value="BROSKY STORE">
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="form-label">Alamat Lengkap *</label>
+                    <textarea id="storeAddress" class="form-input form-textarea" required>Jl. Fashion No. 123, Jakarta Selatan, DKI Jakarta 12345</textarea>
+                </div>
+                
+                <div>
+                    <label class="form-label">Deskripsi Toko</label>
+                    <textarea id="storeDescription" class="form-input form-textarea">Fashion modern untuk gaya hidup kontemporer. Kualitas premium, desain timeless.</textarea>
+                </div>
+                
+                <div class="flex space-x-4">
+                    <button type="submit" class="btn-primary">
+                        <i class="fas fa-save mr-2"></i>Simpan Perubahan
+                    </button>
+                    <button type="button" class="btn-secondary">
+                        <i class="fas fa-undo mr-2"></i>Reset
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- QRIS Management -->
+        <div class="settings-card">
+            <div class="section-header">
+                <i class="fas fa-qrcode"></i>
+                <h2 class="section-title">Pengaturan QRIS</h2>
+            </div>
+            
+            <div class="mb-6">
+                <p class="text-gray-600 mb-4">Upload gambar QRIS untuk pembayaran. Gambar akan ditampilkan kepada pelanggan saat checkout.</p>
+                
+                <div class="qris-upload" id="qrisUpload">
+                    <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-4"></i>
+                    <h4 class="font-semibold mb-2">Klik untuk upload QRIS</h4>
+                    <p class="text-sm text-gray-600">Format: JPG, PNG (Max 5MB)</p>
+                </div>
+                
+                <input type="file" id="qrisImage" accept="image/*" class="hidden">
+                
+                <div id="qrisPreview" class="hidden">
+                    <img id="currentQris" src="https://kimi-web-img.moonshot.cn/img/images.vexels.com/5f04245ac71d5b7569871f380384587316c24c04.png" alt="QRIS" class="qris-preview">
+                    <div class="text-center mt-4">
+                        <button type="button" id="removeQris" class="btn-danger">
+                            <i class="fas fa-trash mr-2"></i>Hapus QRIS
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle mr-2"></i>
+                <strong>Info:</strong> Pastikan QRIS yang diupload jelas dan dapat discan dengan mudah. Test QRIS dengan scan menggunakan aplikasi e-wallet Anda.
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { db, doc, setDoc, getDoc, onAuthStateChanged, auth } from '../firebase-config.js';
+        // Pastikan path ini sesuai dengan lokasi file upload-service.js kamu
+        // Karena settings.html ada di folder admin, kita mundur satu folder (../)
+        import { uploadImageToCloudinary } from '../upload-service.js'; 
+
+        class AdminSettings {
+            constructor() {
+                // Cek Login
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        // Opsional: Cek apakah user adalah admin
+                        this.init();
+                    } else {
+                        alert('Anda harus login untuk mengakses halaman ini.');
+                        window.location.href = '../index.html';
+                    }
+                });
+            }
+
+            init() {
+                this.setupEventListeners();
+                this.loadSettings();
+            }
+
+            setupEventListeners() {
+                // Form Informasi Toko
+                document.getElementById('storeForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.saveStoreSettings();
+                });
+
+                // QRIS Upload Listener
+                const qrisInput = document.getElementById('qrisImage');
+                qrisInput.addEventListener('change', (e) => {
+                    this.handleQrisUpload(e);
+                });
+
+                // Klik area upload memicu input file
+                document.getElementById('qrisUpload').addEventListener('click', () => {
+                    qrisInput.click();
+                });
+
+                // Tombol Hapus QRIS
+                document.getElementById('removeQris').addEventListener('click', () => {
+                    this.removeQris();
+                });
+            }
+
+            async loadSettings() {
+                try {
+                    // Ambil data dari Firestore: collection 'settings', doc 'store'
+                    const docRef = doc(db, "settings", "store");
+                    const docSnap = await getDoc(docRef);
+
+                    if (docSnap.exists()) {
+                        const data = docSnap.data();
+                        
+                        // Isi Form Toko
+                        if(data.storeName) document.getElementById('storeName').value = data.storeName;
+                        if(data.storeEmail) document.getElementById('storeEmail').value = data.storeEmail;
+                        if(data.storePhone) document.getElementById('storePhone').value = data.storePhone;
+                        if(data.storeAddress) document.getElementById('storeAddress').value = data.storeAddress;
+                        if(data.storeDescription) document.getElementById('storeDescription').value = data.storeDescription;
+
+                        // Bank info
+                        if(data.bankName) document.getElementById('bankName').value = data.bankName;
+                        if(data.bankNumber) document.getElementById('bankNumber').value = data.bankNumber;
+                        if(data.bankHolder) document.getElementById('bankHolder').value = data.bankHolder;
+
+                        // Tampilkan QRIS jika ada
+                        if (data.qrisUrl) {
+                            this.showQrisPreview(data.qrisUrl);
+                        } else {
+                            this.showUploadArea();
+                        }
+                    }
+                } catch (error) {
+                    console.error("Error loading settings:", error);
+                }
+            }
+
+            async handleQrisUpload(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+
+                // Tampilkan loading sederhana
+                const uploadArea = document.getElementById('qrisUpload');
+                const originalText = uploadArea.innerHTML;
+                uploadArea.innerHTML = '<p class="text-gray-500"><i class="fas fa-spinner fa-spin"></i> Mengupload ke Cloudinary...</p>';
+                uploadArea.style.pointerEvents = 'none';
+
+                try {
+                    // 1. Upload ke Cloudinary
+                    const imageUrl = await uploadImageToCloudinary(file);
+                    
+                    if (!imageUrl) {
+                        throw new Error("Gagal mendapatkan URL gambar");
+                    }
+
+                    // 2. Simpan URL ke Firestore
+                    // Gunakan merge: true agar data nama toko dll tidak hilang
+                    await setDoc(doc(db, "settings", "store"), { 
+                        qrisUrl: imageUrl,
+                        updatedAt: new Date()
+                    }, { merge: true });
+
+                    // 3. Update Tampilan
+                    this.showQrisPreview(imageUrl);
+                    alert("QRIS berhasil diupload dan disimpan!");
+
+                } catch (error) {
+                    console.error(error);
+                    alert("Gagal mengupload QRIS: " + error.message);
+                    uploadArea.innerHTML = originalText; // Kembalikan tampilan awal
+                } finally {
+                    uploadArea.style.pointerEvents = 'auto';
+                    // PENTING: Clear file input agar bisa upload file yang sama lagi
+                    document.getElementById('qrisImage').value = '';
+                }
+            }
+
+            async removeQris() {
+                if (confirm('Apakah Anda yakin ingin menghapus QRIS?')) {
+                    try {
+                        // Hapus field qrisUrl dari Firestore (set ke string kosong atau null)
+                        await setDoc(doc(db, "settings", "store"), { 
+                            qrisUrl: "" 
+                        }, { merge: true });
+
+                        this.showUploadArea();
+                        document.getElementById('qrisImage').value = '';
+                    } catch (error) {
+                        console.error("Gagal menghapus:", error);
+                        alert("Gagal menghapus data.");
+                    }
+                }
+            }
+
+            async saveStoreSettings() {
+                const submitBtn = document.querySelector('#storeForm button[type="submit"]');
+                const originalText = submitBtn.innerHTML;
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan...';
+                
+                try {
+                    const storeData = {
+                        storeName: document.getElementById('storeName').value,
+                        storeEmail: document.getElementById('storeEmail').value,
+                        storePhone: document.getElementById('storePhone').value,
+                        storeAddress: document.getElementById('storeAddress').value,
+                        storeDescription: document.getElementById('storeDescription').value,
+                        bankName: document.getElementById('bankName').value,
+                        bankNumber: document.getElementById('bankNumber').value,
+                        bankHolder: document.getElementById('bankHolder').value,
+                    };
+
+                    await setDoc(doc(db, "settings", "store"), storeData, { merge: true });
+                    alert('Informasi toko berhasil disimpan!');
+                } catch (error) {
+                    console.error(error);
+                    alert('Gagal menyimpan pengaturan.');
+                } finally {
+                    submitBtn.innerHTML = originalText;
+                }
+            }
+
+            // --- UI HELPERS ---
+            showQrisPreview(src) {
+                const img = document.getElementById('currentQris');
+                img.src = src;
+                document.getElementById('qrisPreview').classList.remove('hidden');
+                document.getElementById('qrisUpload').classList.add('hidden'); // Sembunyikan area upload
+            }
+
+            showUploadArea() {
+                document.getElementById('qrisPreview').classList.add('hidden');
+                document.getElementById('qrisUpload').classList.remove('hidden');
+                document.getElementById('qrisUpload').style.display = 'block'; // Pastikan tampil
+            }
+        }
+
+        // Global functions (jika tombol logout ada di onclick HTML)
+        window.logout = function() {
+            if (confirm('Apakah Anda yakin ingin keluar?')) {
+                localStorage.removeItem('user');
+                window.location.href = '../index.html';
+            }
+        }
+
+        // Initialize
+        new AdminSettings();
+    </script>
+</body>
+</html>

@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KRENKASS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Oranienbaum&family=Unna:wght@400;700&family=Quattrocento+Sans:wght@400;700&family=Hedvig+Letters+Sans&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-color: #F8F7F4;
+            --primary-color: #2D2D2D;
+            --secondary-color: #A9A9A9;
+            --accent-color: #C67A5C;
+            --text-dark: #2D2D2D;
+            --text-light: #F8F7F4;
+        }
+        
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            font-family: 'Quattrocento Sans', sans-serif;
+        }
+        
+        .font-display {
+            font-family: 'Oranienbaum', serif;
+        }
+        
+        .font-heading {
+            font-family: 'Unna', serif;
+        }
+        
+        .font-ui {
+            font-family: 'Hedvig Letters Sans', sans-serif;
+        }
+        
+        .product-card {
+            transition: all 0.3s ease;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        }
+        
+        .btn-primary {
+            background-color: var(--accent-color);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+        
+        .btn-primary:hover {
+            background-color: #B56A4A;
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background-color: transparent;
+            color: var(--primary-color);
+            padding: 12px 24px;
+            border: 2px solid var(--primary-color);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+        
+        .btn-secondary:hover {
+            background-color: var(--primary-color);
+            color: var(--text-light);
+        }
+        
+        .filter-sidebar {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            height: fit-content;
+            position: sticky;
+            top: 100px;
+        }
+        
+        .cart-count {
+            background-color: var(--accent-color);
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            position: absolute;
+            top: -8px;
+            right: -8px;
+        }
+        
+        .price-tag {
+            color: var(--accent-color);
+            font-weight: 700;
+            font-size: 1.25rem;
+        }
+        
+        .filter-checkbox:checked + label {
+            color: var(--accent-color);
+        }
+        
+        .search-input {
+            border: 2px solid #E5E5E5;
+            border-radius: 8px;
+            padding: 12px 16px;
+            transition: all 0.3s ease;
+        }
+        
+        .search-input:focus {
+            border-color: var(--accent-color);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(198,122,92,0.1);
+        }
+        
+        .size-option {
+            width: 40px;
+            height: 40px;
+            border: 2px solid #E5E5E5;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+        
+        .size-option:hover {
+            border-color: var(--accent-color);
+        }
+        
+        .size-option.selected {
+            background-color: var(--accent-color);
+            border-color: var(--accent-color);
+            color: white;
+        }
+        
+        .quick-view-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            max-width: 800px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full bg-white/95 backdrop-blur-sm z-50 border-b border-gray-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <h1 class="font-display text-2xl font-bold text-gray-900">KRENKASS</h1>
+                </div>
+                
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="#catalog" class="text-gray-700 hover:text-gray-900 transition-colors">Katalog</a>
+                    <a href="#contact" class="text-gray-700 hover:text-gray-900 transition-colors">Kontak</a>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <button id="searchBtn" class="p-2 text-gray-600 hover:text-gray-900 transition-colors">
+                        <i class="fas fa-search"></i>
+                    </button>
+                    <div class="relative">
+                        <button id="cartBtn" class="p-2 text-gray-600 hover:text-gray-900 transition-colors">
+                            <i class="fas fa-shopping-bag"></i>
+                            <span id="cartCount" class="cart-count hidden">0</span>
+                        </button>
+                    </div>
+                    <button id="historyBtn" class="p-2 text-gray-600 hover:text-gray-900 transition-colors hidden">
+                        <i class="fas fa-history"></i>
+                    </button>
+                    <button id="loginBtn" class="btn-secondary text-sm">
+                        <i class="fab fa-google mr-2"></i>Login
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div id="catalog" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div class="flex flex-col lg:flex-row gap-8">
+            <!-- Filter Sidebar -->
+            <aside class="lg:w-1/4">
+                <div class="filter-sidebar">
+                    <h3 class="font-heading text-xl font-bold mb-6">Filter Produk</h3>
+                    
+                    <!-- Search -->
+                    <div class="mb-6">
+                        <label class="block text-sm font-semibold mb-3">Cari Produk</label>
+                        <input type="text" id="searchInput" placeholder="Nama produk..." class="search-input w-full">
+                    </div>
+                    
+                    <!-- Category Filter -->
+                    <div class="mb-6">
+                        <label class="block text-sm font-semibold mb-3">Kategori</label>
+                        <div class="space-y-2">
+                            <div class="flex items-center">
+                                <input type="checkbox" id="cat1" class="filter-checkbox hidden" value="tshirt">
+                                <label for="cat1" class="cursor-pointer text-sm">Kaos</label>
+                            </div>
+                            <div class="flex items-center">
+                                <input type="checkbox" id="cat2" class="filter-checkbox hidden" value="shirt">
+                                <label for="cat2" class="cursor-pointer text-sm">Kemeja</label>
+                            </div>
+                            <div class="flex items-center">
+                                <input type="checkbox" id="cat3" class="filter-checkbox hidden" value="dress">
+                                <label for="cat3" class="cursor-pointer text-sm">Dress</label>
+                            </div>
+                            <div class="flex items-center">
+                                <input type="checkbox" id="cat4" class="filter-checkbox hidden" value="hoodie">
+                                <label for="cat4" class="cursor-pointer text-sm">Hoodie</label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Size Filter -->
+                    <div class="mb-6">
+                        <label class="block text-sm font-semibold mb-3">Ukuran</label>
+                        <div class="flex flex-wrap gap-2">
+                            <div class="size-option" data-size="S">S</div>
+                            <div class="size-option" data-size="M">M</div>
+                            <div class="size-option" data-size="L">L</div>
+                            <div class="size-option" data-size="XL">XL</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Price Range -->
+                    <div class="mb-6">
+                        <label class="block text-sm font-semibold mb-3">Harga</label>
+                        <div class="space-y-2">
+                            <div class="flex items-center">
+                                <input type="radio" name="price" id="price1" class="mr-2" value="0-100000">
+                                <label for="price1" class="cursor-pointer text-sm">Under 100k</label>
+                            </div>
+                            <div class="flex items-center">
+                                <input type="radio" name="price" id="price2" class="mr-2" value="100000-300000">
+                                <label for="price2" class="cursor-pointer text-sm">100k - 300k</label>
+                            </div>
+                            <div class="flex items-center">
+                                <input type="radio" name="price" id="price3" class="mr-2" value="300000-500000">
+                                <label for="price3" class="cursor-pointer text-sm">300k - 500k</label>
+                            </div>
+                            <div class="flex items-center">
+                                <input type="radio" name="price" id="price4" class="mr-2" value="500000+">
+                                <label for="price4" class="cursor-pointer text-sm">500k+</label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button id="clearFilters" class="w-full btn-secondary text-sm py-2">Clear Filters</button>
+                </div>
+            </aside>
+
+            <!-- Product Grid -->
+            <main class="lg:w-3/4">
+                <div class="flex justify-between items-center mb-8">
+                    <h2 class="font-heading text-2xl font-bold">Katalog Produk</h2>
+                    <select id="sortSelect" class="search-input">
+                        <option value="name">Nama A-Z</option>
+                        <option value="price-low">Harga Terendah</option>
+                        <option value="price-high">Harga Tertinggi</option>
+                        <option value="newest">Terbaru</option>
+                    </select>
+                </div>
+                
+                <!-- Catalog View -->
+                <div id="productCatalogContainer" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8 mb-8">
+                    <!-- Products will be loaded here -->
+                </div>
+                
+                <!-- Grid View (Original) -->
+                <div id="productGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8 hidden">
+                    <!-- Products will be loaded here -->
+                </div>
+                
+                <div id="loadingSpinner" class="text-center py-8 hidden">
+                    <i class="fas fa-spinner fa-spin text-2xl text-gray-400"></i>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Quick View Modal -->
+    <div id="quickViewModal" class="quick-view-modal">
+        <div class="modal-content">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="font-heading text-xl font-bold">Quick View</h3>
+                    <button id="closeModal" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <div id="modalContent">
+                    <!-- Modal content will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-12 mt-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <div>
+                    <h3 id="footerStoreName" class="font-display text-2xl font-bold mb-4">KRENKASS</h3>
+                    <p id="footerStoreDesc" class="text-gray-400">Fashion modern untuk gaya hidup kontemporer. Kualitas premium, desain timeless.</p>
+                </div>
+                <div>
+                    <h4 class="font-semibold mb-4">Kategori</h4>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><a href="#" class="hover:text-white transition-colors">Kaos</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Kemeja</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Dress</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Hoodie</a></li>
+                    </ul>
+                </div>
+                <div id="contact">
+                    <h4 class="font-semibold mb-4">Kontak</h4>
+                    <p class="text-gray-400">Email: <span id="footerEmail">info@KRENKASS.com</span></p>
+                    <p class="text-gray-400">Telepon: <span id="footerPhone">+62 123 456 789</span></p>
+                </div>
+                <div>
+                    <h4 class="font-semibold mb-4">Alamat</h4>
+                    <p id="footerAddress" class="text-gray-400">Jl. Fashion No. 123<br>Jakarta, Indonesia</p>
+                </div>
+            </div>
+            <div class="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
+                <p>&copy; 2024 <span id="footerCopyrightName">KRENKASS</span>. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Cart Sidebar -->
+    <div id="cartSidebar" class="fixed top-0 right-0 h-full w-96 bg-white shadow-2xl transform translate-x-full transition-transform duration-300 z-50">
+        <div class="p-6 border-b">
+            <div class="flex justify-between items-center">
+                <h3 class="font-heading text-xl font-bold">Keranjang Belanja</h3>
+                <button id="closeCart" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+        </div>
+        <div id="cartItems" class="flex-1 overflow-y-auto p-6">
+            <!-- Cart items will be loaded here -->
+        </div>
+        <div class="border-t p-6">
+            <div class="flex justify-between items-center mb-4">
+                <span class="font-semibold">Total:</span>
+                <span id="cartTotal" class="font-bold text-xl price-tag">Rp 0</span>
+            </div>
+            <button id="checkoutBtn" class="btn-primary w-full">Checkout</button>
+        </div>
+    </div>
+
+    <!-- Cart Overlay -->
+    <div id="cartOverlay" class="fixed inset-0 bg-black bg-opacity-50 hidden z-40"></div>
+
+    <script type="module" src="main.js"></script></body>
+</html>

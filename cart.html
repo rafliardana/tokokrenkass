@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keranjang Belanja - BROSKY Fashion</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Oranienbaum&family=Unna:wght@400;700&family=Quattrocento+Sans:wght@400;700&family=Hedvig+Letters+Sans&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-color: #F8F7F4;
+            --primary-color: #2D2D2D;
+            --secondary-color: #A9A9A9;
+            --accent-color: #C67A5C;
+            --text-dark: #2D2D2D;
+            --text-light: #F8F7F4;
+        }
+        
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            font-family: 'Quattrocento Sans', sans-serif;
+        }
+        
+        .font-display {
+            font-family: 'Oranienbaum', serif;
+        }
+        
+        .font-heading {
+            font-family: 'Unna', serif;
+        }
+        
+        .font-ui {
+            font-family: 'Hedvig Letters Sans', sans-serif;
+        }
+        
+        .btn-primary {
+            background-color: var(--accent-color);
+            color: white;
+            padding: 14px 28px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            font-size: 16px;
+        }
+        
+        .btn-primary:hover {
+            background-color: #B56A4A;
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background-color: transparent;
+            color: var(--primary-color);
+            padding: 14px 28px;
+            border: 2px solid var(--primary-color);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            font-size: 16px;
+        }
+        
+        .btn-secondary:hover {
+            background-color: var(--primary-color);
+            color: var(--text-light);
+        }
+        
+        .btn-danger {
+            background-color: #DC2626;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        
+        .btn-danger:hover {
+            background-color: #B91C1C;
+        }
+        
+        .price-tag {
+            color: var(--accent-color);
+            font-weight: 700;
+        }
+        
+        .cart-item {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+        }
+        
+        .cart-item:hover {
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        
+        .quantity-input {
+            width: 60px;
+            text-align: center;
+            border: 2px solid #E5E5E5;
+            border-radius: 6px;
+            padding: 6px;
+            font-weight: 600;
+        }
+        
+        .quantity-input:focus {
+            border-color: var(--accent-color);
+            outline: none;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #E5E5E5;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            font-size: 16px;
+        }
+        
+        .form-input:focus {
+            border-color: var(--accent-color);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(198,122,92,0.1);
+        }
+        
+        .form-label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--primary-color);
+        }
+        
+        .cart-count {
+            background-color: var(--accent-color);
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            position: absolute;
+            top: -8px;
+            right: -8px;
+        }
+        
+        .order-summary {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 100px;
+        }
+        
+        .step-indicator {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 40px;
+        }
+        
+        .step {
+            display: flex;
+            align-items: center;
+            color: var(--secondary-color);
+        }
+        
+        .step.active {
+            color: var(--accent-color);
+        }
+        
+        .step.completed {
+            color: var(--primary-color);
+        }
+        
+        .step-number {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            margin-right: 8px;
+            border: 2px solid currentColor;
+        }
+        
+        .step.active .step-number,
+        .step.completed .step-number {
+            background-color: currentColor;
+            color: white;
+        }
+        
+        .step-connector {
+            width: 60px;
+            height: 2px;
+            background-color: var(--secondary-color);
+            margin: 0 16px;
+        }
+        
+        .step.completed + .step .step-connector {
+            background-color: var(--primary-color);
+        }
+        
+        .empty-cart {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--secondary-color);
+        }
+        
+        .empty-cart i {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+        
+        .breadcrumb {
+            color: var(--secondary-color);
+            font-size: 14px;
+            margin-bottom: 24px;
+        }
+        
+        .breadcrumb a {
+            color: var(--secondary-color);
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+        
+        .breadcrumb a:hover {
+            color: var(--accent-color);
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full bg-white/95 backdrop-blur-sm z-50 border-b border-gray-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <a href="index.html" class="font-display text-2xl font-bold text-gray-900">BROSKY</a>
+                </div>
+                
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="index.html" class="text-gray-700 hover:text-gray-900 transition-colors">Katalog</a>
+                    <a href="#" class="text-gray-700 hover:text-gray-900 transition-colors">Tentang</a>
+                    <a href="#" class="text-gray-700 hover:text-gray-900 transition-colors">Kontak</a>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <button id="searchBtn" class="p-2 text-gray-600 hover:text-gray-900 transition-colors">
+                        <i class="fas fa-search"></i>
+                    </button>
+                    <div class="relative">
+                        <button id="cartBtn" class="p-2 text-gray-600 hover:text-gray-900 transition-colors">
+                            <i class="fas fa-shopping-bag"></i>
+                            <span id="cartCount" class="cart-count hidden">0</span>
+                        </button>
+                    </div>
+                    <button id="loginBtn" class="btn-secondary text-sm">
+                        <i class="fab fa-google mr-2"></i>Login
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-16">
+        <!-- Breadcrumb -->
+        <nav class="breadcrumb">
+            <a href="index.html">Home</a> / 
+            <span>Keranjang Belanja</span>
+        </nav>
+
+        <!-- Step Indicator -->
+        <div class="step-indicator">
+            <div class="step active">
+                <div class="step-number">1</div>
+                <span>Keranjang</span>
+            </div>
+            <div class="step-connector"></div>
+            <div class="step">
+                <div class="step-number">2</div>
+                <span>Checkout</span>
+            </div>
+            <div class="step-connector"></div>
+            <div class="step">
+                <div class="step-number">3</div>
+                <span>Pembayaran</span>
+            </div>
+        </div>
+
+        <!-- Cart Content -->
+        <div id="cartContent" class="grid lg:grid-cols-3 gap-8">
+            <!-- Cart Items -->
+            <div class="lg:col-span-2">
+                <h1 class="font-heading text-3xl font-bold mb-8">Keranjang Belanja</h1>
+                
+                <div id="cartItems">
+                    <!-- Cart items will be loaded here -->
+                </div>
+                
+                <div id="emptyCart" class="empty-cart hidden">
+                    <i class="fas fa-shopping-cart"></i>
+                    <h2 class="text-2xl font-semibold mb-4">Keranjang Belanja Kosong</h2>
+                    <p class="mb-6">Tambahkan produk favorit Anda untuk melanjutkan belanja</p>
+                    <a href="index.html" class="btn-primary">
+                        <i class="fas fa-shopping-bag mr-2"></i>Lanjut Belanja
+                    </a>
+                </div>
+            </div>
+
+            <!-- Order Summary -->
+            <div class="lg:col-span-1">
+                <div class="order-summary">
+                    <h3 class="font-heading text-xl font-bold mb-6">Ringkasan Pesanan</h3>
+                    
+                    <!-- Order Details -->
+                    <div class="space-y-4 mb-6">
+                        <div class="flex justify-between">
+                            <span>Subtotal</span>
+                            <span id="subtotal">Rp 0</span>
+                        </div>
+                        <hr class="border-gray-200">
+                        <div class="flex justify-between text-lg font-bold">
+                            <span>Total</span>
+                            <span id="totalAmount" class="price-tag">Rp 0</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Checkout Button -->
+                    <button id="proceedToCheckout" class="btn-primary w-full mb-4">
+                        <i class="fas fa-arrow-right mr-2"></i>Lanjut ke Checkout
+                    </button>
+                    
+                    <a href="index.html" class="btn-secondary w-full block text-center">
+                        <i class="fas fa-shopping-bag mr-2"></i>Lanjut Belanja
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Checkout Form -->
+        <div id="checkoutForm" class="hidden">
+            <h2 class="font-heading text-3xl font-bold mb-8">Informasi Pengiriman</h2>
+            
+            <div class="grid lg:grid-cols-3 gap-8">
+                <!-- Shipping Information -->
+                <div class="lg:col-span-2">
+                    <form id="shippingForm" class="space-y-6">
+                        <!-- Personal Information -->
+                        <div class="bg-white rounded-lg p-6 shadow-sm">
+                            <h3 class="font-heading text-xl font-bold mb-4">Data Pribadi</h3>
+                            <div class="grid md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="form-label">Nama Lengkap *</label>
+                                    <input type="text" id="fullName" class="form-input" required>
+                                </div>
+                                <div>
+                                    <label class="form-label">Email *</label>
+                                    <input type="email" id="email" class="form-input" required>
+                                </div>
+                                <div>
+                                    <label class="form-label">Nomor WhatsApp *</label>
+                                    <input type="tel" id="phone" class="form-input" required>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Shipping Address -->
+                        <div class="bg-white rounded-lg p-6 shadow-sm">
+                            <h3 class="font-heading text-xl font-bold mb-4">Alamat Pengiriman</h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="form-label">Alamat Lengkap *</label>
+                                    <textarea id="address" class="form-input" rows="3" required></textarea>
+                                </div>
+                                <div class="grid md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="form-label">Kota/Kabupaten *</label>
+                                        <input type="text" id="city" class="form-input" required>
+                                    </div>
+                                    <div>
+                                        <label class="form-label">Kode Pos *</label>
+                                        <input type="text" id="postalCode" class="form-input" required>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="form-label">Catatan Tambahan (Optional)</label>
+                                    <textarea id="notes" class="form-input" rows="2" placeholder="Catatan untuk kurir atau penjual..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Action Buttons -->
+                        <div class="flex space-x-4">
+                            <button type="button" id="backToCart" class="btn-secondary flex-1">
+                                <i class="fas fa-arrow-left mr-2"></i>Kembali
+                            </button>
+                            <button type="submit" class="btn-primary flex-1">
+                                <i class="fas fa-credit-card mr-2"></i>Lanjut ke Pembayaran
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                
+                <!-- Order Summary -->
+                <div class="lg:col-span-1">
+                    <div class="order-summary">
+                        <h3 class="font-heading text-xl font-bold mb-6">Ringkasan Pesanan</h3>
+                        
+                        <!-- Items Summary -->
+                        <div id="orderItems" class="mb-6">
+                            <!-- Order items will be loaded here -->
+                        </div>
+                        
+                        <!-- Order Totals -->
+                        <div class="space-y-3">
+                            <div class="flex justify-between">
+                                <span>Subtotal</span>
+                                <span id="checkoutSubtotal">Rp 0</span>
+                            </div>
+                            <hr class="border-gray-200">
+                            <div class="flex justify-between text-lg font-bold">
+                                <span>Total</span>
+                                <span id="checkoutTotal" class="price-tag">Rp 0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <div>
+                    <h3 class="font-display text-2xl font-bold mb-4">BROSKY</h3>
+                    <p class="text-gray-400">Fashion modern untuk gaya hidup kontemporer. Kualitas premium, desain timeless.</p>
+                </div>
+                <div>
+                    <h4 class="font-semibold mb-4">Kategori</h4>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><a href="#" class="hover:text-white transition-colors">Kaos</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Kemeja</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Dress</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Hoodie</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-semibold mb-4">Bantuan</h4>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><a href="#" class="hover:text-white transition-colors">Cara Pembelian</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Pengiriman</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Pengembalian</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Kontak Kami</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-semibold mb-4">Ikuti Kami</h4>
+                    <div class="flex space-x-4">
+                        <a href="#" class="text-gray-400 hover:text-white transition-colors">
+                            <i class="fab fa-instagram text-xl"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white transition-colors">
+                            <i class="fab fa-facebook text-xl"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white transition-colors">
+                            <i class="fab fa-twitter text-xl"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
+                <p>&copy; 2024 BROSKY Fashion. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Cart Page JavaScript
+        class CartPage {
+            constructor() {
+                this.cart = JSON.parse(localStorage.getItem('cart')) || [];
+                this.user = JSON.parse(localStorage.getItem('user')) || null;
+                this.shippingCost = 0;
+                
+                this.init();
+            }
+
+            init() {
+                this.setupEventListeners();
+                this.updateCartUI();
+                this.checkUserSession();
+                this.renderCartItems();
+                this.updateOrderSummary();
+            }
+
+            setupEventListeners() {
+                // Navigation
+                document.getElementById('cartBtn').addEventListener('click', () => {
+                    // Already on cart page
+                });
+
+                document.getElementById('loginBtn').addEventListener('click', () => {
+                    this.handleLogin();
+                });
+
+                // Cart actions
+                document.getElementById('proceedToCheckout').addEventListener('click', () => {
+                    this.proceedToCheckout();
+                });
+
+                document.getElementById('backToCart').addEventListener('click', () => {
+                    this.showCartView();
+                });
+
+                // Form submission
+                document.getElementById('shippingForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.submitOrder();
+                });
+            }
+
+            renderCartItems() {
+                const cartItemsEl = document.getElementById('cartItems');
+                const emptyCartEl = document.getElementById('emptyCart');
+
+                if (this.cart.length === 0) {
+                    cartItemsEl.classList.add('hidden');
+                    emptyCartEl.classList.remove('hidden');
+                    document.getElementById('cartContent').classList.add('hidden');
+                    return;
+                }
+
+                emptyCartEl.classList.add('hidden');
+                cartItemsEl.classList.remove('hidden');
+                document.getElementById('cartContent').classList.remove('hidden');
+
+                cartItemsEl.innerHTML = this.cart.map((item, index) => `
+                    <div class="cart-item">
+                        <div class="flex items-center space-x-4">
+                            <img src="${item.image}" alt="${item.name}" class="w-20 h-20 object-cover rounded-lg">
+                            <div class="flex-1">
+                                <h3 class="font-semibold text-lg mb-1">${item.name}</h3>
+                                <div class="text-sm text-gray-600 mb-2">
+                                    ${item.size ? 'Ukuran: ' + item.size : ''} 
+                                    ${item.color ? ' · Warna: ' + item.color : ''}
+                                </div>
+                                <div class="price-tag text-xl font-bold">Rp ${item.price.toLocaleString()}</div>
+                            </div>
+                            <div class="flex items-center space-x-3">
+                                <button onclick="cartPage.updateQuantity(${index}, ${item.quantity - 1})" 
+                                        class="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center text-sm hover:bg-gray-300">
+                                    <i class="fas fa-minus"></i>
+                                </button>
+                                <input type="number" value="${item.quantity}" min="1" 
+                                       class="quantity-input text-center" 
+                                       onchange="cartPage.updateQuantity(${index}, this.value)">
+                                <button onclick="cartPage.updateQuantity(${index}, ${item.quantity + 1})" 
+                                        class="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center text-sm hover:bg-gray-300">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                            <button onclick="cartPage.removeItem(${index})" 
+                                    class="btn-danger">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            updateQuantity(index, newQuantity) {
+                newQuantity = parseInt(newQuantity);
+                
+                if (newQuantity <= 0) {
+                    this.removeItem(index);
+                    return;
+                }
+
+                this.cart[index].quantity = newQuantity;
+                localStorage.setItem('cart', JSON.stringify(this.cart));
+                
+                this.renderCartItems();
+                this.updateOrderSummary();
+                this.updateCartUI();
+            }
+
+            removeItem(index) {
+                this.cart.splice(index, 1);
+                localStorage.setItem('cart', JSON.stringify(this.cart));
+                
+                this.renderCartItems();
+                this.updateOrderSummary();
+                this.updateCartUI();
+            }
+
+            updateOrderSummary() {
+                const subtotal = this.cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+                const total = subtotal;
+
+                // Cart page summary
+                document.getElementById('subtotal').textContent = `Rp ${subtotal.toLocaleString()}`;
+                document.getElementById('totalAmount').textContent = `Rp ${total.toLocaleString()}`;
+
+                // Checkout page summary
+                document.getElementById('checkoutSubtotal').textContent = `Rp ${subtotal.toLocaleString()}`;
+                document.getElementById('checkoutTotal').textContent = `Rp ${total.toLocaleString()}`;
+
+                // Update order items in checkout
+                this.renderOrderItems();
+            }
+
+            renderOrderItems() {
+                const orderItemsEl = document.getElementById('orderItems');
+                
+                orderItemsEl.innerHTML = this.cart.map(item => `
+                    <div class="flex items-center space-x-3 mb-3 pb-3 border-b border-gray-100">
+                        <img src="${item.image}" alt="${item.name}" class="w-12 h-12 object-cover rounded">
+                        <div class="flex-1">
+                            <h4 class="font-semibold text-sm">${item.name}</h4>
+                            <p class="text-xs text-gray-500">
+                                ${item.size ? 'Size: ' + item.size : ''} 
+                                ${item.color ? ' · ' + item.color : ''} 
+                                · Qty: ${item.quantity}
+                            </p>
+                        </div>
+                        <span class="font-semibold text-sm">Rp ${(item.price * item.quantity).toLocaleString()}</span>
+                    </div>
+                `).join('');
+            }
+
+            proceedToCheckout() {
+                if (this.cart.length === 0) {
+                    alert('Keranjang belanja kosong!');
+                    return;
+                }
+
+                if (!this.user) {
+                    alert('Silakan login terlebih dahulu untuk melanjutkan checkout!');
+                    this.handleLogin();
+                    return;
+                }
+
+                // Show checkout form
+                document.getElementById('cartContent').classList.add('hidden');
+                document.getElementById('checkoutForm').classList.remove('hidden');
+                
+                // Update step indicator
+                document.querySelectorAll('.step')[0].classList.remove('active');
+                document.querySelectorAll('.step')[0].classList.add('completed');
+                document.querySelectorAll('.step')[1].classList.add('active');
+
+                // Pre-fill form with user data
+                if (this.user) {
+                    document.getElementById('fullName').value = this.user.name;
+                    document.getElementById('email').value = this.user.email;
+                }
+            }
+
+            showCartView() {
+                document.getElementById('checkoutForm').classList.add('hidden');
+                document.getElementById('cartContent').classList.remove('hidden');
+                
+                // Update step indicator
+                document.querySelectorAll('.step')[0].classList.add('active');
+                document.querySelectorAll('.step')[0].classList.remove('completed');
+                document.querySelectorAll('.step')[1].classList.remove('active');
+            }
+
+            submitOrder() {
+                const subtotal = this.cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+                const formData = {
+                    fullName: document.getElementById('fullName').value,
+                    email: document.getElementById('email').value,
+                    phone: document.getElementById('phone').value,
+                    address: document.getElementById('address').value,
+                    city: document.getElementById('city').value,
+                    postalCode: document.getElementById('postalCode').value,
+                    notes: document.getElementById('notes').value,
+                    shippingMethod: 'standard', // Default shipping method
+                    items: this.cart,
+                    subtotal: subtotal,
+                    shippingCost: this.shippingCost,
+                    total: subtotal
+                };
+
+                // Save order data
+                localStorage.setItem('pendingOrder', JSON.stringify(formData));
+                
+                // Redirect to payment page
+                window.location.href = 'payment.html';
+            }
+
+            handleLogin() {
+                const mockUser = {
+                    id: '1',
+                    googleId: 'google_123456',
+                    name: 'John Doe',
+                    email: 'john.doe@gmail.com',
+                    role: 'user'
+                };
+                
+                this.user = mockUser;
+                localStorage.setItem('user', JSON.stringify(mockUser));
+                
+                document.getElementById('loginBtn').innerHTML = `
+                    <i class="fas fa-user mr-2"></i>${mockUser.name}
+                `;
+                
+                alert('Login berhasil! Selamat datang, ' + mockUser.name);
+            }
+
+            checkUserSession() {
+                if (this.user) {
+                    document.getElementById('loginBtn').innerHTML = `
+                        <i class="fas fa-user mr-2"></i>${this.user.name}
+                    `;
+                }
+            }
+
+            updateCartUI() {
+                const cartCount = this.cart.reduce((total, item) => total + item.quantity, 0);
+                const cartCountEl = document.getElementById('cartCount');
+                
+                if (cartCount > 0) {
+                    cartCountEl.textContent = cartCount;
+                    cartCountEl.classList.remove('hidden');
+                } else {
+                    cartCountEl.classList.add('hidden');
+                }
+            }
+        }
+
+        // Initialize
+        const cartPage = new CartPage();
+    </script>
+</body>
+</html>

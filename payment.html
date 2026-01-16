@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pembayaran - BROSKY Fashion</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Oranienbaum&family=Unna:wght@400;700&family=Quattrocento+Sans:wght@400;700&family=Hedvig+Letters+Sans&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --bg-color: #F8F7F4; --primary-color: #2D2D2D; --secondary-color: #A9A9A9; --accent-color: #C67A5C; --text-dark: #2D2D2D; --text-light: #F8F7F4; }
+        body { background-color: var(--bg-color); color: var(--text-dark); font-family: 'Quattrocento Sans', sans-serif; }
+        .font-display { font-family: 'Oranienbaum', serif; }
+        .btn-primary { background-color: var(--accent-color); color: white; padding: 14px 28px; border-radius: 8px; border: none; cursor: pointer; transition: all 0.3s ease; font-weight: 600; width: 100%; }
+        .btn-primary:hover { background-color: #B56A4A; }
+        .btn-danger { background-color: #DC2626; color: white; padding: 8px 16px; border-radius: 6px; }
+        .payment-card { background: white; border-radius: 16px; padding: 32px; box-shadow: 0 8px 32px rgba(0,0,0,0.08); margin-bottom: 24px; }
+        .upload-area { border: 2px dashed var(--secondary-color); border-radius: 12px; padding: 40px 20px; text-align: center; cursor: pointer; background: #FAFAFA; }
+        .upload-preview { max-width: 200px; max-height: 200px; border-radius: 8px; margin: 16px auto; }
+        .success-animation { display: none; text-align: center; padding: 40px; }
+    </style>
+</head>
+<body>
+    <div class="max-w-4xl mx-auto px-4 py-12">
+        <div class="text-center mb-10">
+            <h1 class="font-display text-3xl font-bold">Pembayaran</h1>
+            <p class="text-gray-500">Selesaikan pembayaran Anda untuk memproses pesanan</p>
+        </div>
+
+        <div id="paymentContent">
+            <div class="grid md:grid-cols-2 gap-8">
+                <div>
+                    <div class="payment-card">
+                        <h3 class="font-bold text-xl mb-4">Transfer Bank / QRIS</h3>
+                        <div class="text-center mb-6">
+                            <div id="qrisContainer">
+                                <!-- QRIS akan dimuat secara dinamis -->
+                            </div>
+                            <p class="font-bold" id="bankHolderDisplay">BROSKY STORE</p>
+                            <p class="text-sm" id="bankInfoDisplay">BCA: 123-456-7890</p>
+                        </div>
+                        <div class="border-t pt-4">
+                            <div class="flex justify-between mb-2">
+                                <span>Total Tagihan:</span>
+                                <span id="totalAmount" class="font-bold text-[#C67A5C] text-xl">Rp 0</span>
+                            </div>
+                            <p class="text-xs text-gray-500">*Order ID: <span id="orderIdDisplay">...</span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="payment-card">
+                        <h3 class="font-bold text-xl mb-4">Upload Bukti Transfer</h3>
+                        
+                        <div class="upload-area" id="uploadArea" onclick="document.getElementById('paymentProof').click()">
+                            <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-4"></i>
+                            <p>Klik untuk upload gambar</p>
+                        </div>
+                        
+                        <input type="file" id="paymentProof" accept="image/*" class="hidden">
+                        
+                        <div id="uploadPreview" class="hidden text-center">
+                            <img id="previewImage" src="" class="upload-preview">
+                            <button id="removeImage" class="btn-danger mt-2 text-sm">Ganti Gambar</button>
+                        </div>
+                        
+                        <button id="submitPayment" class="btn-primary mt-6">
+                            Konfirmasi Pembayaran
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="successContent" class="success-animation">
+            <i class="fas fa-check-circle text-6xl text-green-500 mb-4"></i>
+            <h2 class="text-3xl font-bold mb-2">Pembayaran Berhasil!</h2>
+            <p class="text-gray-600 mb-6">Terima kasih. Pesanan Anda sedang kami verifikasi.</p>
+            <a href="index.html" class="inline-block bg-gray-900 text-white px-8 py-3 rounded-lg hover:bg-gray-800">
+                Kembali ke Beranda
+            </a>
+        </div>
+    </div>
+
+    <script type="module">
+        import { db, doc, setDoc, getDoc, auth } from '../firebase-config.js';
+
+        // --- KONFIGURASI CLOUDINARY ---
+        const CLOUD_NAME = "dkugj9x7m"; // Sesuaikan dengan Cloudinary Anda
+        const UPLOAD_PRESET = "brosky_upload"; 
+        const CLOUDINARY_URL = `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`;
+
+        class PaymentPage {
+            constructor() {
+                this.orderData = JSON.parse(localStorage.getItem('pendingOrder'));
+                this.userData = JSON.parse(localStorage.getItem('user'));
+                this.fileToUpload = null;
+                
+                if (!this.orderData) {
+                    alert("Tidak ada pesanan pending.");
+                    window.location.href = 'index.html';
+                    return;
+                }
+
+                this.initUI();
+                this.setupListeners();
+            }
+
+            initUI() {
+                document.getElementById('totalAmount').innerText = `Rp ${Number(this.orderData.total).toLocaleString('id-ID')}`;
+                // Generate ID dengan format ORD-TIMESTAMP-ACAK
+                const randomStr = Math.floor(1000 + Math.random() * 9000); 
+                // Format: ORD-053951 (Sesuai contoh kamu)
+                const orderId = 'ORD-' + Date.now().toString().slice(-6);
+                
+                document.getElementById('orderIdDisplay').innerText = orderId;
+                this.orderData.id = orderId;
+
+                // Load QRIS dari settings
+                this.loadQRIS();
+                this.loadBankInfo();
+            }
+
+            setupListeners() {
+                // File Input
+                const fileInput = document.getElementById('paymentProof');
+                fileInput.addEventListener('change', (e) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                        this.fileToUpload = file;
+                        const reader = new FileReader();
+                        reader.onload = (ev) => {
+                            document.getElementById('previewImage').src = ev.target.result;
+                            document.getElementById('uploadPreview').classList.remove('hidden');
+                            document.getElementById('uploadArea').classList.add('hidden');
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                });
+
+                // Remove Image
+                document.getElementById('removeImage').addEventListener('click', () => {
+                    this.fileToUpload = null;
+                    document.getElementById('paymentProof').value = '';
+                    document.getElementById('uploadPreview').classList.add('hidden');
+                    document.getElementById('uploadArea').classList.remove('hidden');
+                });
+
+                // Submit
+                document.getElementById('submitPayment').addEventListener('click', () => this.submit());
+            }
+
+            async loadQRIS() {
+                try {
+                    const docRef = doc(db, 'settings', 'store');
+                    const docSnap = await getDoc(docRef);
+                    
+                    if (docSnap.exists()) {
+                        const data = docSnap.data();
+                        
+                        // Element container di HTML
+                        const container = document.getElementById('qrisContainer');
+                        
+                        if (data.qrisUrl && data.qrisUrl !== "") {
+                            // GANTI SEMUA ISI container dengan gambar QRIS yang baru
+                            // Menggunakan w-full agar menyesuaikan lebar container, atau w-64 agar tidak terlalu raksasa
+                            container.innerHTML = `
+                                <img src="${data.qrisUrl}" 
+                                     alt="Scan QRIS" 
+                                     class="mx-auto w-64 rounded-lg shadow-md mb-4 border border-gray-200">
+                                <p class="text-xs text-gray-400 mt-2">Scan kode QR di atas untuk membayar</p>
+                            `;
+                        } else {
+                            // Tampilan jika QRIS belum disetting admin
+                            container.innerHTML = `
+                                <div class="p-6 bg-gray-100 rounded-lg">
+                                    <i class="fas fa-qrcode text-4xl text-gray-300 mb-2"></i>
+                                    <p class="text-gray-500 text-sm">QRIS belum tersedia.</p>
+                                    <p class="text-xs text-gray-400">Silakan gunakan transfer manual.</p>
+                                </div>`;
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error loading QRIS:', error);
+                }
+            }
+
+            async loadBankInfo() {
+                try {
+                    const docRef = doc(db, 'settings', 'store');
+                    const docSnap = await getDoc(docRef);
+                    
+                    if (docSnap.exists()) {
+                        const data = docSnap.data();
+                        
+                        // Update bank info display
+                        const bankHolderEl = document.getElementById('bankHolderDisplay');
+                        const bankInfoEl = document.getElementById('bankInfoDisplay');
+                        
+                        if (data.bankName && data.bankNumber && data.bankHolder) {
+                            bankHolderEl.textContent = data.bankHolder;
+                            bankInfoEl.textContent = `${data.bankName}: ${data.bankNumber}`;
+                        } else {
+                            // Default values if not set
+                            bankHolderEl.textContent = 'BROSKY STORE';
+                            bankInfoEl.textContent = 'BCA: 123-456-7890';
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error loading bank info:', error);
+                }
+            }
+
+            async uploadImage(file) {
+                const formData = new FormData();
+                formData.append("file", file);
+                formData.append("upload_preset", UPLOAD_PRESET);
+
+                try {
+                    const res = await fetch(CLOUDINARY_URL, { method: "POST", body: formData });
+                    if (!res.ok) throw new Error("Gagal upload ke Cloudinary");
+                    const data = await res.json();
+                    return data.secure_url;
+                } catch (err) {
+                    console.error(err);
+                    return null;
+                }
+            }
+
+            async submit() {
+                if (!this.fileToUpload) {
+                    alert("Mohon upload bukti transfer terlebih dahulu.");
+                    return;
+                }
+
+                const btn = document.getElementById('submitPayment');
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memproses...';
+                btn.disabled = true;
+
+                try {
+                    // 1. Upload Bukti
+                    const proofUrl = await this.uploadImage(this.fileToUpload);
+                    if (!proofUrl) throw new Error("Gagal mengupload bukti pembayaran.");
+
+                    const currentUser = auth.currentUser;
+                    
+                    // 2. Format Item agar konsisten (pakai 'qty' sesuai screenshot kamu)
+                    const formattedItems = this.orderData.items.map(item => ({
+                        id: item.id || '',
+                        name: item.name || '',
+                        price: Number(item.price || 0),
+                        image: item.image || '',
+                        category: item.category || 'general',
+                        qty: Number(item.quantity || item.qty || 1), // Ubah ke 'qty'
+                        status: 'processing'
+                    }));
+
+                    // 3. Susun Data Final
+                    const finalOrder = {
+                        id: this.orderData.id,
+                        total: Number(this.orderData.total),
+                        paymentProof: proofUrl,
+                        status: 'pending',
+                        
+                        // PENTING: Timestamp asli agar bisa di-sort
+                        createdAt: new Date(), 
+                        orderDate: new Date().toISOString(), // Backup string
+                        
+                        userId: currentUser ? currentUser.uid : (this.userData?.id || 'guest'),
+                        userEmail: this.orderData.email,
+                        userName: this.orderData.fullName,
+                        
+                        // Struktur Customer Object
+                        customer: {
+                            name: this.orderData.fullName,
+                            email: this.orderData.email,
+                            phone: this.orderData.phone,
+                            address: this.orderData.address,
+                            city: this.orderData.city || '',
+                            postalCode: this.orderData.postalCode || ''
+                        },
+                        
+                        items: formattedItems
+                    };
+
+                    // 4. Simpan ke Firestore
+                    await setDoc(doc(db, "orders", finalOrder.id), finalOrder);
+
+                    // 5. Bersihkan Storage
+                    localStorage.removeItem('pendingOrder');
+                    localStorage.removeItem('cart'); 
+
+                    // 6. Sukses
+                    document.getElementById('paymentContent').classList.add('hidden');
+                    document.getElementById('successContent').style.display = 'block';
+
+                    // Update link to riwayatbeli.html with orderId
+                    const successLink = document.querySelector('#successContent a');
+                    successLink.href = 'riwayatbeli.html?orderId=' + finalOrder.id;
+                    successLink.textContent = 'Lihat Bukti Pembayaran';
+
+                } catch (err) {
+                    console.error(err);
+                    alert("Terjadi kesalahan: " + err.message);
+                    btn.innerHTML = 'Konfirmasi Pembayaran';
+                    btn.disabled = false;
+                }
+            }
+        }
+
+        new PaymentPage();
+    </script>
+</body>
+</html>

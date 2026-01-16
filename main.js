@@ -1,0 +1,496 @@
+// Cek integritas data cart saat load
+try {
+    let cartCheck = JSON.parse(localStorage.getItem('cart'));
+    if (cartCheck && cartCheck.length > 0) {
+        // Jika item pertama tidak punya 'quantity' atau harganya NaN, reset cart
+        if (cartCheck[0].quantity === undefined || isNaN(cartCheck[0].price)) {
+            console.warn("Format data keranjang usang. Mereset keranjang...");
+            localStorage.removeItem('cart');
+        }
+    }
+} catch (e) {
+    localStorage.removeItem('cart');
+}
+
+import { 
+    auth, 
+    db, 
+    provider, 
+    signInWithPopup, 
+    signOut, 
+    onAuthStateChanged, 
+    collection, 
+    getDocs, 
+    doc, 
+    getDoc,
+    setDoc, 
+    addDoc,
+    query,
+    orderBy,
+    onSnapshot
+} from './firebase-config.js';
+
+
+// ==========================================
+// STATE MANAGEMENT
+// ==========================================
+let allProducts = [];
+// PERBAIKAN 1: Gunakan key 'cart' agar terbaca di halaman cart.html
+let cart = JSON.parse(localStorage.getItem('cart')) || [];
+let currentUser = null;
+
+// ==========================================
+// 1. AUTHENTICATION SYSTEM
+// ==========================================
+const loginBtn = document.getElementById('loginBtn');
+
+// Fungsi Login
+if (loginBtn) {
+    loginBtn.addEventListener('click', async () => {
+        if (currentUser) {
+            // Logout
+            if (confirm("Apakah Anda ingin logout?")) {
+                await signOut(auth);
+                window.location.reload();
+            }
+        } else {
+            // Login
+            try {
+                loginBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Loading...';
+                const result = await signInWithPopup(auth, provider);
+                const user = result.user;
+
+                // Simpan data user ke Firestore
+                const userRef = doc(db, "users", user.uid);
+                const userSnap = await getDoc(userRef);
+
+                if (!userSnap.exists()) {
+                    await setDoc(userRef, {
+                        name: user.displayName,
+                        email: user.email,
+                        photo: user.photoURL,
+                        role: "customer",
+                        createdAt: new Date()
+                    });
+                } else {
+                    const userData = userSnap.data();
+                    if (userData.role === 'admin') {
+                        if(confirm("Anda login sebagai Admin. Ke Dashboard?")) {
+                            window.location.href = 'admin/dashboard.html';
+                            return;
+                        }
+                    }
+                }
+                alert(`Berhasil login sebagai ${user.displayName}`);
+            } catch (error) {
+                console.error("Login Error:", error);
+                alert("Gagal login: " + error.message);
+                loginBtn.innerHTML = '<i class="fab fa-google mr-2"></i>Login';
+            }
+        }
+    });
+}
+
+// Monitor Auth State
+onAuthStateChanged(auth, async (user) => {
+    currentUser = user;
+    if (user) {
+        // User Login
+        loginBtn.innerHTML = `<img src="${user.photoURL}" class="w-6 h-6 rounded-full inline mr-2"> ${user.displayName.split(' ')[0]}`;
+        loginBtn.classList.replace('btn-secondary', 'btn-primary');
+
+        // PERBAIKAN 4: Simpan sesi user ke LocalStorage agar cart.html bisa membacanya
+        const sessionUser = {
+            id: user.uid,
+            name: user.displayName,
+            email: user.email,
+            photo: user.photoURL
+        };
+        localStorage.setItem('user', JSON.stringify(sessionUser));
+
+        // Show history button
+        document.getElementById('historyBtn').classList.remove('hidden');
+
+        // Cek Admin Button
+        try {
+            const userSnap = await getDoc(doc(db, "users", user.uid));
+            if (userSnap.exists() && userSnap.data().role === 'admin') {
+                if (!document.getElementById('adminDashBtn')) {
+                    const navContainer = document.querySelector('.hidden.md\\:flex');
+                    if (navContainer) {
+                        const adminBtn = document.createElement('a');
+                        adminBtn.id = 'adminDashBtn';
+                        adminBtn.href = 'admin/dashboard.html';
+                        adminBtn.className = 'text-red-600 font-bold hover:text-red-800 transition-colors ml-4';
+                        adminBtn.innerHTML = '<i class="fas fa-user-shield mr-1"></i> Dashboard';
+                        navContainer.appendChild(adminBtn);
+                    }
+                }
+            }
+        } catch (e) {
+            console.error("Gagal cek role admin:", e);
+        }
+
+    } else {
+        // User Logout
+        loginBtn.innerHTML = '<i class="fab fa-google mr-2"></i>Login';
+        loginBtn.classList.replace('btn-primary', 'btn-secondary');
+        
+        // Hapus sesi user di storage
+        localStorage.removeItem('user');
+
+        // Hide history button
+        document.getElementById('historyBtn').classList.add('hidden');
+
+        const adminBtn = document.getElementById('adminDashBtn');
+        if (adminBtn) adminBtn.remove();
+    }
+});
+
+// ==========================================
+// 2. PRODUCT SYSTEM
+// ==========================================
+const productCatalogContainer = document.getElementById('productCatalogContainer');
+
+async function loadProductCatalog() {
+    if (!productCatalogContainer) return;
+    productCatalogContainer.innerHTML = '<div class="col-span-full text-center py-12"><i class="fas fa-spinner fa-spin text-3xl text-gray-400"></i></div>';
+
+    const productsRef = collection(db, "products");
+    const q = query(productsRef, orderBy("createdAt", "desc"));
+
+    try {
+        onSnapshot(q, (snapshot) => {
+            allProducts = []; // Reset local cache
+            
+            if (snapshot.empty) {
+                productCatalogContainer.innerHTML = '<p class="text-gray-500 col-span-full text-center">Belum ada produk yang tersedia.</p>';
+                return;
+            }
+
+            snapshot.forEach(docSnap => {
+                allProducts.push({ id: docSnap.id, ...docSnap.data() });
+            });
+            
+            // Render produk pertama kali
+            renderCatalogProducts(allProducts);
+        });
+
+    } catch (error) {
+        console.error("Gagal memuat katalog produk:", error);
+        productCatalogContainer.innerHTML = '<p class="text-red-500 col-span-full">Gagal memuat produk. Coba lagi nanti.</p>';
+    }
+}
+
+function renderCatalogProducts(products) {
+    if (!productCatalogContainer) return;
+
+    if (products.length === 0) {
+        productCatalogContainer.innerHTML = `
+            <div class="col-span-full text-center py-12">
+                <i class="fas fa-box-open text-6xl text-gray-300 mb-4"></i>
+                <h3 class="font-heading text-xl font-bold text-gray-600 mb-2">Tidak ada produk ditemukan</h3>
+                <p class="text-gray-500">Coba ubah filter atau kata kunci pencarian.</p>
+            </div>
+        `;
+        return;
+    }
+
+    let productsHtml = '';
+    products.forEach(product => {
+        // Mapping Data agar fleksibel (Support nama field baru & lama)
+        const pName = product.name || product.nama_produk || product.title || 'Tanpa Nama';
+        const pPrice = Number(product.price || product.harga || 0);
+        const pImage = product.image || product.img || product.gambar || 'https://placehold.co/400x600?text=No+Image';
+        const pCategory = product.category || product.kategori || 'General';
+        const pDesc = product.description || product.deskripsi || '';
+
+        const priceFormatted = `Rp ${pPrice.toLocaleString('id-ID')}`;
+        
+        productsHtml += `
+            <div class="bg-white rounded-lg shadow-lg overflow-hidden flex flex-col hover:shadow-xl transition-shadow duration-300">
+                <div class="relative h-80 overflow-hidden group">
+                    <img src="${pImage}" 
+                        alt="${pName}" 
+                        class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
+                </div>
+                <div class="p-4 flex flex-col flex-grow">
+                    <h3 class="text-lg font-bold text-gray-800 line-clamp-1">${pName}</h3>
+                    <p class="text-sm text-gray-600 mt-1 mb-2 line-clamp-2">${pDesc}</p>
+                    <div class="mt-auto">
+                        <p class="text-lg font-bold text-[#C67A5C]">${priceFormatted}</p>
+                        <p class="text-xs text-gray-400 mt-1 uppercase tracking-wider">${pCategory}</p>
+                    </div>
+                </div>
+                <div class="p-4 bg-gray-50 border-t border-gray-100">
+                    <button 
+                        class="w-full bg-[#2D2D2D] hover:bg-[#C67A5C] text-white font-semibold py-3 px-4 rounded transition duration-300 ease-in-out add-to-cart-btn flex items-center justify-center gap-2"
+                        data-id="${product.id}"
+                        data-name="${pName}"      data-price="${pPrice}"    data-image="${pImage}"    data-category="${pCategory}">
+                        <i class="fas fa-shopping-bag"></i> Tambah ke Keranjang
+                    </button>
+                </div>
+            </div>
+        `;
+    });
+    productCatalogContainer.innerHTML = productsHtml;
+}
+
+// ==========================================
+// 3. CART SYSTEM (PERBAIKAN UTAMA DISINI)
+// ==========================================
+const cartBtn = document.getElementById('cartBtn');
+const cartSidebar = document.getElementById('cartSidebar');
+const closeCart = document.getElementById('closeCart');
+const cartOverlay = document.getElementById('cartOverlay');
+const cartItemsContainer = document.getElementById('cartItems');
+const cartCountBadge = document.getElementById('cartCount');
+const cartTotalEl = document.getElementById('cartTotal');
+const checkoutBtn = document.getElementById('checkoutBtn');
+
+// Event Listener untuk Tombol "Tambah ke Keranjang"
+if (productCatalogContainer) {
+    productCatalogContainer.addEventListener('click', async (e) => {
+        const button = e.target.closest('.add-to-cart-btn'); 
+        if (!button) return;
+
+        // Ambil data produk
+        const productId = button.dataset.id;
+        const productName = button.dataset.name;
+        const productPrice = parseFloat(button.dataset.price);
+        const productImage = button.dataset.image;
+        const productCategory = button.dataset.category;
+
+        const productToAdd = {
+            id: productId,
+            name: productName,
+            price: productPrice,
+            image: productImage,
+            category: productCategory
+        };
+        
+        // Cek item di cart
+        const existingItem = cart.find(item => item.id === productId);
+        
+        if (existingItem) {
+            // PERBAIKAN 2: Gunakan 'quantity' bukan 'qty'
+            existingItem.quantity += 1;
+        } else {
+            // PERBAIKAN 2: Gunakan 'quantity' bukan 'qty'
+            cart.push({ ...productToAdd, quantity: 1 });
+        }
+
+        updateCartUI();
+        openCart(); // Buka sidebar otomatis setelah add
+    });
+}
+
+function updateCartUI() {
+    // 1. Update Badge (Hitung dari quantity)
+    const totalQty = cart.reduce((sum, item) => sum + item.quantity, 0);
+    cartCountBadge.textContent = totalQty;
+    
+    if (totalQty > 0) {
+        cartCountBadge.classList.remove('hidden');
+    } else {
+        cartCountBadge.classList.add('hidden');
+    }
+
+    // 2. Render Cart Items di Sidebar
+    if (cart.length === 0) {
+        cartItemsContainer.innerHTML = '<p class="text-center text-gray-500 mt-10">Keranjang kosong.</p>';
+    } else {
+        cartItemsContainer.innerHTML = cart.map(item => `
+            <div class="flex gap-4 mb-4 border-b border-gray-100 pb-4">
+                <img src="${item.image}" class="w-20 h-20 object-cover rounded-md bg-gray-100">
+                <div class="flex-1">
+                    <h4 class="font-bold text-sm text-gray-800 line-clamp-1">${item.name}</h4>
+                    <p class="text-xs text-[#C67A5C] font-bold mt-1">Rp ${item.price.toLocaleString('id-ID')}</p>
+                    
+                    <div class="flex items-center justify-between mt-3">
+                        <div class="flex items-center gap-2 bg-gray-100 rounded-lg p-1">
+                            <button onclick="window.updateQty('${item.id}', -1)" class="w-6 h-6 flex items-center justify-center text-gray-600 hover:bg-white rounded shadow-sm transition-colors text-xs"><i class="fas fa-minus"></i></button>
+                            <span class="text-xs font-bold w-6 text-center">${item.quantity}</span>
+                            <button onclick="window.updateQty('${item.id}', 1)" class="w-6 h-6 flex items-center justify-center text-gray-600 hover:bg-white rounded shadow-sm transition-colors text-xs"><i class="fas fa-plus"></i></button>
+                        </div>
+                        <button onclick="window.removeItem('${item.id}')" class="text-red-500 text-xs hover:text-red-700 font-medium">Hapus</button>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    // 3. Update Total
+    const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+    cartTotalEl.textContent = `Rp ${total.toLocaleString('id-ID')}`;
+
+    // 4. Save to LocalStorage dengan key 'cart'
+    localStorage.setItem('cart', JSON.stringify(cart));
+}
+
+// Helper functions (Exposed to Window)
+window.updateQty = (id, change) => {
+    const item = cart.find(x => x.id === id);
+    if (item) {
+        item.quantity += change;
+        if (item.quantity <= 0) {
+            cart = cart.filter(x => x.id !== id);
+        }
+        updateCartUI();
+    }
+};
+
+window.removeItem = (id) => {
+    cart = cart.filter(x => x.id !== id);
+    updateCartUI();
+};
+
+// Sidebar UI Actions
+function openCart() {
+    cartSidebar.classList.remove('translate-x-full');
+    cartOverlay.classList.remove('hidden');
+}
+
+function closeCartSidebar() {
+    cartSidebar.classList.add('translate-x-full');
+    cartOverlay.classList.add('hidden');
+}
+
+if(cartBtn) cartBtn.addEventListener('click', openCart);
+if(closeCart) closeCart.addEventListener('click', closeCartSidebar);
+if(cartOverlay) cartOverlay.addEventListener('click', closeCartSidebar);
+
+// PERBAIKAN 3: Tombol Checkout redirect ke cart.html
+if (checkoutBtn) {
+    checkoutBtn.addEventListener('click', () => {
+        if (cart.length === 0) {
+            alert("Keranjang belanja kosong. Silakan pilih produk terlebih dahulu.");
+            return;
+        }
+
+        // Pastikan data tersimpan sebelum pindah halaman
+        localStorage.setItem('cart', JSON.stringify(cart));
+
+        // Redirect ke halaman detail keranjang
+        window.location.href = 'cart.html';
+    });
+}
+
+// ==========================================
+// 4. SEARCH & FILTER
+// ==========================================
+const searchInput = document.getElementById('searchInput');
+const searchBtn = document.getElementById('searchBtn');
+const sortSelect = document.getElementById('sortSelect');
+const clearFiltersBtn = document.getElementById('clearFilters');
+
+function filterProducts() {
+    let filtered = [...allProducts];
+
+    // Search
+    const queryStr = searchInput.value.toLowerCase();
+    if (queryStr) {
+        filtered = filtered.filter(p => p.name.toLowerCase().includes(queryStr));
+    }
+
+    // Category
+    const checkedCats = Array.from(document.querySelectorAll('.filter-checkbox:checked')).map(cb => cb.value);
+    if (checkedCats.length > 0) {
+        filtered = filtered.filter(p => checkedCats.includes(p.category));
+    }
+
+    // Price
+    const checkedPrices = Array.from(document.querySelectorAll('input[name="price"]:checked')).map(radio => radio.value);
+    if (checkedPrices.length > 0) {
+        filtered = filtered.filter(p => {
+            const price = Number(p.price);
+            return checkedPrices.some(range => {
+                if (range === '0-100000') return price < 100000;
+                if (range === '100000-300000') return price >= 100000 && price < 300000;
+                if (range === '300000-500000') return price >= 300000 && price < 500000;
+                if (range === '500000+') return price >= 500000;
+                return false;
+            });
+        });
+    }
+
+    // Sort
+    const sortValue = sortSelect.value;
+    if (sortValue === 'price-low') {
+        filtered.sort((a, b) => a.price - b.price);
+    } else if (sortValue === 'price-high') {
+        filtered.sort((a, b) => b.price - a.price);
+    } else if (sortValue === 'name') {
+        filtered.sort((a, b) => a.name.localeCompare(b.name));
+    }
+
+    renderCatalogProducts(filtered);
+}
+
+// Event Listeners Filter
+if(searchInput) searchInput.addEventListener('input', filterProducts);
+if(sortSelect) sortSelect.addEventListener('change', filterProducts);
+if(searchBtn) searchBtn.addEventListener('click', () => searchInput.focus());
+
+document.querySelectorAll('.filter-checkbox').forEach(cb => {
+    cb.addEventListener('change', filterProducts);
+});
+
+document.querySelectorAll('input[name="price"]').forEach(radio => {
+    radio.addEventListener('change', filterProducts);
+});
+
+if (clearFiltersBtn) {
+    clearFiltersBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        sortSelect.value = 'newest';
+        document.querySelectorAll('.filter-checkbox').forEach(cb => cb.checked = false);
+        document.querySelectorAll('input[name="price"]').forEach(radio => radio.checked = false);
+        renderCatalogProducts(allProducts);
+    });
+}
+
+// ==========================================
+// 5. LOAD STORE INFO FOR FOOTER
+// ==========================================
+async function loadStoreInfo() {
+    try {
+        const storeDoc = await getDoc(doc(db, "settings", "store"));
+        if (storeDoc.exists()) {
+            const data = storeDoc.data();
+            // Update footer elements
+            const footerStoreName = document.getElementById('footerStoreName');
+            const footerStoreDesc = document.getElementById('footerStoreDesc');
+            const footerEmail = document.getElementById('footerEmail');
+            const footerPhone = document.getElementById('footerPhone');
+            const footerAddress = document.getElementById('footerAddress');
+            const footerCopyrightName = document.getElementById('footerCopyrightName');
+
+            if (footerStoreName) footerStoreName.textContent = data.storeName || 'BROSKY';
+            if (footerStoreDesc) footerStoreDesc.textContent = data.storeDescription || 'Fashion modern untuk gaya hidup kontemporer. Kualitas premium, desain timeless.';
+            if (footerEmail) footerEmail.textContent = data.storeEmail || 'info@brosky.com';
+            if (footerPhone) footerPhone.textContent = data.storePhone || '+62 123 456 789';
+            if (footerAddress) footerAddress.innerHTML = (data.storeAddress || 'Jl. Fashion No. 123<br>Jakarta, Indonesia').replace(/\n/g, '<br>');
+            if (footerCopyrightName) footerCopyrightName.textContent = data.storeName || 'BROSKY';
+        }
+    } catch (error) {
+        console.error("Gagal memuat informasi toko:", error);
+    }
+}
+
+// ==========================================
+// INITIALIZATION
+// ==========================================
+document.addEventListener('DOMContentLoaded', () => {
+    loadProductCatalog();
+    updateCartUI();
+    loadStoreInfo(); // Load store info for footer
+
+    // History button event
+    const historyBtn = document.getElementById('historyBtn');
+    if (historyBtn) {
+        historyBtn.addEventListener('click', () => {
+            window.location.href = 'riwayatbeli.html';
+        });
+    }
+});
