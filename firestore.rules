@@ -46,7 +46,7 @@ service cloud.firestore {
     // 3. USERS (Data Pengguna)
     match /users/{userId} {
       // User hanya bisa baca dan tulis datanya sendiri
-      allow read, write: if isOwner(userId);
+      allow read, write: if isOwner(userId) || isAdmin();
     }
 
     // 4. ORDERS (Keranjang/Pesanan)
