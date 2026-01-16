@@ -27,6 +27,8 @@ import {
     addDoc,
     query,
     orderBy,
+    limit,
+    startAfter,
     onSnapshot
 } from './firebase-config.js';
 
@@ -35,6 +37,12 @@ import {
 // STATE MANAGEMENT
 // ==========================================
 let allProducts = [];
+let lastVisibleProduct = null;
+let isProductsLoading = false;
+let allProductsLoaded = false;
+let fetchAllPromise = null;
+const PRODUCTS_PER_PAGE = 12;
+
 // PERBAIKAN 1: Gunakan key 'cart' agar terbaca di halaman cart.html
 let cart = JSON.parse(localStorage.getItem('cart')) || [];
 let currentUser = null;
@@ -185,34 +193,135 @@ async function loadCategories() {
     }
 }
 
-async function loadProductCatalog() {
+async function loadProductCatalog(reset = true) {
     if (!productCatalogContainer) return;
-    productCatalogContainer.innerHTML = '<div class="col-span-full text-center py-12"><i class="fas fa-spinner fa-spin text-3xl text-gray-400"></i></div>';
 
-    const productsRef = collection(db, "products");
-    const q = query(productsRef, orderBy("createdAt", "desc"));
+    if (reset) {
+        productCatalogContainer.innerHTML = '<div class="col-span-full text-center py-12"><i class="fas fa-spinner fa-spin text-3xl text-gray-400"></i></div>';
+        allProducts = [];
+        lastVisibleProduct = null;
+        allProductsLoaded = false;
+
+        // Remove existing load more button if any
+        removeLoadMoreButton();
+    }
+
+    if (isProductsLoading) return;
+    isProductsLoading = true;
 
     try {
-        onSnapshot(q, (snapshot) => {
-            allProducts = []; // Reset local cache
-            
-            if (snapshot.empty) {
-                productCatalogContainer.innerHTML = '<p class="text-gray-500 col-span-full text-center">Belum ada produk yang tersedia.</p>';
-                return;
-            }
+        const productsRef = collection(db, "products");
+        let q;
 
-            snapshot.forEach(docSnap => {
-                allProducts.push({ id: docSnap.id, ...docSnap.data() });
-            });
-            
-            // Render produk pertama kali
-            renderCatalogProducts(allProducts);
+        if (reset) {
+            q = query(productsRef, orderBy("createdAt", "desc"), limit(PRODUCTS_PER_PAGE));
+        } else if (lastVisibleProduct) {
+            q = query(productsRef, orderBy("createdAt", "desc"), startAfter(lastVisibleProduct), limit(PRODUCTS_PER_PAGE));
+        } else {
+            isProductsLoading = false;
+            return;
+        }
+
+        const snapshot = await getDocs(q);
+
+        // Update last visible
+        if (!snapshot.empty) {
+            lastVisibleProduct = snapshot.docs[snapshot.docs.length - 1];
+        }
+
+        const newProducts = [];
+        snapshot.forEach(docSnap => {
+            newProducts.push({ id: docSnap.id, ...docSnap.data() });
         });
+
+        if (reset) {
+            allProducts = newProducts;
+            if (allProducts.length === 0) {
+                productCatalogContainer.innerHTML = '<p class="text-gray-500 col-span-full text-center">Belum ada produk yang tersedia.</p>';
+            }
+        } else {
+            allProducts = [...allProducts, ...newProducts];
+        }
+
+        // Render
+        renderCatalogProducts(allProducts);
+
+        // Check if we need load more button
+        if (newProducts.length < PRODUCTS_PER_PAGE) {
+            allProductsLoaded = true;
+            removeLoadMoreButton();
+        } else {
+            setupLoadMoreButton();
+        }
 
     } catch (error) {
         console.error("Gagal memuat katalog produk:", error);
-        productCatalogContainer.innerHTML = '<p class="text-red-500 col-span-full">Gagal memuat produk. Coba lagi nanti.</p>';
+        if (reset) {
+            productCatalogContainer.innerHTML = '<p class="text-red-500 col-span-full">Gagal memuat produk. Coba lagi nanti.</p>';
+        }
+    } finally {
+        isProductsLoading = false;
     }
+}
+
+function setupLoadMoreButton() {
+    let container = document.getElementById('loadMoreContainer');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'loadMoreContainer';
+        container.className = 'w-full flex justify-center mt-8 mb-8 col-span-full';
+        // Insert after productCatalogContainer
+        productCatalogContainer.parentNode.insertBefore(container, productCatalogContainer.nextSibling);
+    }
+
+    container.innerHTML = `
+        <button id="loadMoreBtn" class="bg-white border-2 border-gray-200 text-gray-600 hover:border-[#C67A5C] hover:text-[#C67A5C] font-semibold py-2 px-6 rounded-full transition duration-300 shadow-sm">
+            Load More Products
+        </button>
+    `;
+
+    document.getElementById('loadMoreBtn').addEventListener('click', () => {
+        const btn = document.getElementById('loadMoreBtn');
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading...';
+        btn.disabled = true;
+        loadProductCatalog(false);
+    });
+}
+
+function removeLoadMoreButton() {
+    const container = document.getElementById('loadMoreContainer');
+    if (container) container.remove();
+}
+
+async function fetchAllProductsForSearch() {
+    if (allProductsLoaded) return;
+    if (fetchAllPromise) return fetchAllPromise;
+
+    const loadingDiv = document.getElementById('loadingSpinner');
+    if(loadingDiv) loadingDiv.classList.remove('hidden');
+
+    fetchAllPromise = (async () => {
+        try {
+            // Fetch ALL remaining products roughly by getting everything
+            const q = query(collection(db, "products"), orderBy("createdAt", "desc"));
+            const snapshot = await getDocs(q);
+
+            allProducts = [];
+            snapshot.forEach(docSnap => {
+                allProducts.push({ id: docSnap.id, ...docSnap.data() });
+            });
+
+            allProductsLoaded = true;
+            removeLoadMoreButton();
+        } catch (e) {
+            console.error("Failed to fetch all for search:", e);
+        } finally {
+            if(loadingDiv) loadingDiv.classList.add('hidden');
+            fetchAllPromise = null;
+        }
+    })();
+
+    return fetchAllPromise;
 }
 
 // Helper functions for slider
@@ -567,11 +676,21 @@ const searchBtn = document.getElementById('searchBtn');
 const sortSelect = document.getElementById('sortSelect');
 const clearFiltersBtn = document.getElementById('clearFilters');
 
-function filterProducts() {
+async function filterProducts() {
+    // If we have active filters and haven't loaded everything, load everything first
+    const queryStr = searchInput.value.toLowerCase();
+    const hasCategory = document.querySelectorAll('.filter-checkbox:checked').length > 0;
+    const hasSize = document.querySelectorAll('.size-option.selected').length > 0;
+    const hasPrice = document.querySelectorAll('input[name="price"]:checked').length > 0;
+    const hasSort = sortSelect.value !== 'newest'; // Default sort
+
+    if ((queryStr || hasCategory || hasSize || hasPrice || hasSort) && !allProductsLoaded) {
+        await fetchAllProductsForSearch();
+    }
+
     let filtered = [...allProducts];
 
     // Search
-    const queryStr = searchInput.value.toLowerCase();
     if (queryStr) {
         filtered = filtered.filter(p => p.name.toLowerCase().includes(queryStr));
     }
