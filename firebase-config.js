@@ -7,7 +7,7 @@ import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, collection, qu
 
 // PASTE KONFIGURASI DARI FIREBASE CONSOLE DI SINI
 const firebaseConfig = {
-  apiKey: "AIzaSyAg1-5w6WMGfgDchJHlvR6CoiFZXsp2Va4",
+  apiKey: "AIzaSyBKx71UFYCbuloLrAMoZYH8bmDfF_v3yyU",
   authDomain: "bajubrosky.firebaseapp.com",
   projectId: "bajubrosky",
   storageBucket: "bajubrosky.firebasestorage.app",
