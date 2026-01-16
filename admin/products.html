@@ -126,15 +126,14 @@
                     </div>
 
                     <div>
-                        <label class="block font-semibold mb-2">Gambar Produk</label>
+                        <label class="block font-semibold mb-2">Gambar Produk (Bisa lebih dari satu)</label>
                         <div class="image-upload" id="imageUploadArea" onclick="document.getElementById('productImage').click()">
                             <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-2"></i>
                             <p>Klik untuk upload gambar</p>
                         </div>
-                        <input type="file" id="productImage" accept="image/*" class="hidden">
-                        <div id="imagePreviewContainer" class="hidden text-center">
-                            <img id="previewImage" src="" class="image-preview">
-                            <button type="button" id="removeImageBtn" class="btn-danger text-xs">Hapus</button>
+                        <input type="file" id="productImage" accept="image/*" class="hidden" multiple>
+                        <div id="imagePreviewContainer" class="hidden grid grid-cols-3 gap-2 mt-4">
+                            <!-- Images will be previewed here -->
                         </div>
                     </div>
 
@@ -175,6 +174,7 @@
         class AdminProducts {
             constructor() {
                 this.products = [];
+                this.currentImages = []; // Stores { type: 'url'|'file', val: string|File, id: number }
                 this.editingId = null;
                 this.setupListeners();
             }
@@ -193,7 +193,6 @@
 
                 // Image preview
                 document.getElementById('productImage').onchange = (e) => this.handleImagePreview(e);
-                document.getElementById('removeImageBtn').onclick = () => this.resetImage();
             }
 
             // Fungsi Upload ke Cloudinary
@@ -236,7 +235,7 @@
 
                     container.innerHTML = this.products.map(p => `
                         <div class="product-card">
-                            <img src="${p.image || 'https://via.placeholder.com/300'}" class="product-image">
+                            <img src="${p.image || (p.images && p.images[0]) || 'https://via.placeholder.com/300'}" class="product-image">
                             <div class="product-info">
                                 <h3 class="font-bold text-lg">${p.name}</h3>
                                 <p class="text-[#C67A5C] font-bold">Rp ${parseInt(p.price).toLocaleString()}</p>
@@ -262,22 +261,28 @@
                 btn.disabled = true;
 
                 try {
-                    const fileInput = document.getElementById('productImage');
-                    let imageUrl = document.getElementById('previewImage').src;
+                    const finalUrls = [];
 
-                    // Jika ada file baru dipilih, upload dulu
-                    if (fileInput.files[0]) {
-                        const uploadedUrl = await this.uploadImage(fileInput.files[0]);
-                        if (!uploadedUrl) throw new Error("Gagal upload gambar");
-                        imageUrl = uploadedUrl;
+                    // Upload new files
+                    for (const img of this.currentImages) {
+                        if (img.type === 'file') {
+                            const uploadedUrl = await this.uploadImage(img.val);
+                            if (!uploadedUrl) throw new Error("Gagal upload gambar");
+                            finalUrls.push(uploadedUrl);
+                        } else {
+                            finalUrls.push(img.val);
+                        }
                     }
+
+                    if (finalUrls.length === 0) throw new Error("Minimal satu gambar harus diupload");
 
                     const productData = {
                         name: document.getElementById('productName').value,
                         description: document.getElementById('productDescription').value,
                         category: document.getElementById('productCategory').value,
                         price: Number(document.getElementById('productPrice').value),
-                        image: imageUrl,
+                        image: finalUrls[0], // Backwards compatibility
+                        images: finalUrls,
                         updatedAt: new Date(),
                         // Default values
                         stock: 10, 
@@ -317,12 +322,16 @@
                 document.getElementById('productCategory').value = p.category;
                 document.getElementById('productPrice').value = p.price;
                 
-                if (p.image) {
-                    document.getElementById('previewImage').src = p.image;
-                    document.getElementById('imagePreviewContainer').classList.remove('hidden');
-                    document.getElementById('imageUploadArea').classList.add('hidden');
+                this.currentImages = [];
+                if (p.images && Array.isArray(p.images)) {
+                    p.images.forEach((url, idx) => {
+                        this.currentImages.push({ type: 'url', val: url, id: Date.now() + idx });
+                    });
+                } else if (p.image) {
+                    this.currentImages.push({ type: 'url', val: p.image, id: Date.now() });
                 }
 
+                this.renderPreviews();
                 document.getElementById('productModal').style.display = 'flex';
             }
 
@@ -339,23 +348,74 @@
             }
 
             handleImagePreview(e) {
-                const file = e.target.files[0];
-                if (file) {
-                    const reader = new FileReader();
-                    reader.onload = (e) => {
-                        document.getElementById('previewImage').src = e.target.result;
-                        document.getElementById('imagePreviewContainer').classList.remove('hidden');
-                        document.getElementById('imageUploadArea').classList.add('hidden');
-                    };
-                    reader.readAsDataURL(file);
+                const files = e.target.files;
+                if (files && files.length > 0) {
+                    Array.from(files).forEach((file, index) => {
+                        this.currentImages.push({
+                            type: 'file',
+                            val: file,
+                            id: Date.now() + index
+                        });
+                    });
+                    this.renderPreviews();
                 }
+                // Reset input value to allow selecting same file again if needed
+                e.target.value = '';
+            }
+
+            renderPreviews() {
+                const container = document.getElementById('imagePreviewContainer');
+                const uploadArea = document.getElementById('imageUploadArea');
+
+                container.innerHTML = '';
+
+                if (this.currentImages.length > 0) {
+                    container.classList.remove('hidden');
+                    // Keep upload area visible to allow adding more?
+                    // Or move it to the end of the list?
+                    // For now, let's keep it visible so user can add more.
+                    // uploadArea.classList.add('hidden');
+                } else {
+                    container.classList.add('hidden');
+                    // uploadArea.classList.remove('hidden');
+                }
+
+                this.currentImages.forEach(img => {
+                    const div = document.createElement('div');
+                    div.className = 'relative group';
+
+                    const imgEl = document.createElement('img');
+                    imgEl.className = 'w-full h-24 object-cover rounded-md';
+
+                    if (img.type === 'file') {
+                        const reader = new FileReader();
+                        reader.onload = (e) => imgEl.src = e.target.result;
+                        reader.readAsDataURL(img.val);
+                    } else {
+                        imgEl.src = img.val;
+                    }
+
+                    const removeBtn = document.createElement('button');
+                    removeBtn.type = 'button';
+                    removeBtn.className = 'absolute top-1 right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity';
+                    removeBtn.innerHTML = '<i class="fas fa-times"></i>';
+                    removeBtn.onclick = () => this.removeImage(img.id);
+
+                    div.appendChild(imgEl);
+                    div.appendChild(removeBtn);
+                    container.appendChild(div);
+                });
+            }
+
+            removeImage(id) {
+                this.currentImages = this.currentImages.filter(img => img.id !== id);
+                this.renderPreviews();
             }
 
             resetImage() {
+                this.currentImages = [];
+                this.renderPreviews();
                 document.getElementById('productImage').value = '';
-                document.getElementById('previewImage').src = '';
-                document.getElementById('imagePreviewContainer').classList.add('hidden');
-                document.getElementById('imageUploadArea').classList.remove('hidden');
             }
 
             openModal() {

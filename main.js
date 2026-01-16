@@ -182,6 +182,62 @@ async function loadProductCatalog() {
     }
 }
 
+// Helper functions for slider
+window.nextSlide = (id) => {
+    const slider = document.getElementById(`slider-${id}`);
+    if (!slider) return;
+    const images = slider.querySelectorAll('img');
+    const dots = slider.querySelectorAll('.absolute.bottom-2.left-1\\/2 div');
+
+    let currentIndex = -1;
+    images.forEach((img, idx) => {
+        if (img.classList.contains('opacity-100')) currentIndex = idx;
+    });
+
+    if (currentIndex === -1) currentIndex = 0;
+
+    const nextIndex = (currentIndex + 1) % images.length;
+
+    images[currentIndex].classList.replace('opacity-100', 'opacity-0');
+    images[currentIndex].classList.replace('z-10', 'z-0');
+
+    images[nextIndex].classList.replace('opacity-0', 'opacity-100');
+    images[nextIndex].classList.replace('z-0', 'z-10');
+
+    // Update dots
+    if(dots.length > 0) {
+        dots[currentIndex].classList.replace('bg-white', 'bg-white/50');
+        dots[nextIndex].classList.replace('bg-white/50', 'bg-white');
+    }
+};
+
+window.prevSlide = (id) => {
+    const slider = document.getElementById(`slider-${id}`);
+    if (!slider) return;
+    const images = slider.querySelectorAll('img');
+    const dots = slider.querySelectorAll('.absolute.bottom-2.left-1\\/2 div');
+
+    let currentIndex = -1;
+    images.forEach((img, idx) => {
+        if (img.classList.contains('opacity-100')) currentIndex = idx;
+    });
+
+    if (currentIndex === -1) currentIndex = 0;
+
+    const prevIndex = (currentIndex - 1 + images.length) % images.length;
+
+    images[currentIndex].classList.replace('opacity-100', 'opacity-0');
+    images[currentIndex].classList.replace('z-10', 'z-0');
+
+    images[prevIndex].classList.replace('opacity-0', 'opacity-100');
+    images[prevIndex].classList.replace('z-0', 'z-10');
+
+    if(dots.length > 0) {
+        dots[currentIndex].classList.replace('bg-white', 'bg-white/50');
+        dots[prevIndex].classList.replace('bg-white/50', 'bg-white');
+    }
+};
+
 function renderCatalogProducts(products) {
     if (!productCatalogContainer) return;
 
@@ -207,12 +263,41 @@ function renderCatalogProducts(products) {
 
         const priceFormatted = `Rp ${pPrice.toLocaleString('id-ID')}`;
         
+        let imageHtml = '';
+        if (product.images && product.images.length > 1) {
+             const slides = product.images.map((img, idx) => `
+                <img src="${img}"
+                    alt="${pName} - ${idx + 1}"
+                    class="w-full h-full object-cover absolute top-0 left-0 transition-opacity duration-300 ${idx === 0 ? 'opacity-100 z-10' : 'opacity-0 z-0'}"
+                    data-index="${idx}">
+             `).join('');
+
+             imageHtml = `
+                <div class="product-slider relative w-full h-full" id="slider-${product.id}">
+                    ${slides}
+                    <button class="absolute left-2 top-1/2 -translate-y-1/2 bg-white/80 text-gray-800 w-8 h-8 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-100 transition-opacity z-20 hover:bg-white shadow-md" onclick="event.stopPropagation(); window.prevSlide('${product.id}')">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <button class="absolute right-2 top-1/2 -translate-y-1/2 bg-white/80 text-gray-800 w-8 h-8 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-100 transition-opacity z-20 hover:bg-white shadow-md" onclick="event.stopPropagation(); window.nextSlide('${product.id}')">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                    <div class="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1 z-20 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-full bg-black/20 backdrop-blur-sm">
+                        ${product.images.map((_, idx) => `<div class="w-1.5 h-1.5 rounded-full ${idx === 0 ? 'bg-white' : 'bg-white/50'}"></div>`).join('')}
+                    </div>
+                </div>
+             `;
+        } else {
+            imageHtml = `
+                <img src="${pImage}"
+                    alt="${pName}"
+                    class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
+            `;
+        }
+
         productsHtml += `
             <div class="bg-white rounded-lg shadow-lg overflow-hidden flex flex-col hover:shadow-xl transition-shadow duration-300">
                 <div class="relative h-80 overflow-hidden group">
-                    <img src="${pImage}" 
-                        alt="${pName}" 
-                        class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
+                    ${imageHtml}
                 </div>
                 <div class="p-4 flex flex-col flex-grow">
                     <h3 class="text-lg font-bold text-gray-800 line-clamp-1">${pName}</h3>
