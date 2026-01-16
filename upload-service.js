@@ -1,13 +1,13 @@
 // GANTI INI DENGAN DATA CLOUDINARY ANDA
 const CLOUDINARY_URL = "https://api.cloudinary.com/v1_1/dkugj9x7m/image/upload";
-const UPLOAD_PRESET = "brosky_upload"; // Contoh: moderne_upload
+const UPLOAD_PRESET = "krenkass_upload"; // Contoh: moderne_upload
 
 
 export async function uploadImageToCloudinary(file) {
     const formData = new FormData();
     formData.append("file", file);
     formData.append("upload_preset", UPLOAD_PRESET);
-    formData.append("folder", "brosky_products"); // Opsional: nama folder di Cloudinary
+    formData.append("folder", "krenkass_products"); // Opsional: nama folder di Cloudinary
 
     try {
         const response = await fetch(CLOUDINARY_URL, {
