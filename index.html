@@ -198,6 +198,9 @@
                 </div>
                 
                 <div class="flex items-center space-x-4">
+                    <button id="mobileMenuBtn" class="md:hidden p-2 text-gray-600 hover:text-gray-900 transition-colors">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
                     <button id="searchBtn" class="p-2 text-gray-600 hover:text-gray-900 transition-colors">
                         <i class="fas fa-search"></i>
                     </button>
@@ -218,11 +221,25 @@
         </div>
     </nav>
 
+    <!-- Mobile Menu -->
+    <div id="mobileMenu" class="fixed top-16 left-0 w-full bg-white shadow-lg transform -translate-y-full transition-transform duration-300 z-40 md:hidden">
+        <div class="flex flex-col p-4 space-y-4">
+            <a href="#catalog" class="text-gray-700 hover:text-[#C67A5C] font-semibold py-2 border-b border-gray-100 mobile-link">Katalog</a>
+            <a href="#contact" class="text-gray-700 hover:text-[#C67A5C] font-semibold py-2 border-b border-gray-100 mobile-link">Kontak</a>
+        </div>
+    </div>
+
     <!-- Main Content -->
     <div id="catalog" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <!-- Mobile Filter Toggle -->
+        <button id="toggleFilterBtn" class="lg:hidden w-full bg-white p-4 mb-6 rounded-lg shadow flex justify-between items-center group hover:bg-gray-50 transition-colors">
+            <span class="font-bold text-gray-800"><i class="fas fa-filter mr-2 text-[#C67A5C]"></i> Filter & Pencarian</span>
+            <i class="fas fa-chevron-down text-gray-400 group-hover:text-gray-600 transition-transform duration-300" id="filterArrow"></i>
+        </button>
+
         <div class="flex flex-col lg:flex-row gap-8">
             <!-- Filter Sidebar -->
-            <aside class="lg:w-1/4">
+            <aside class="lg:w-1/4 hidden lg:block" id="filterSidebar">
                 <div class="filter-sidebar">
                     <h3 class="font-heading text-xl font-bold mb-6">Filter Produk</h3>
                     
@@ -292,7 +309,7 @@
                 </div>
                 
                 <!-- Catalog View -->
-                <div id="productCatalogContainer" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8 mb-8">
+                <div id="productCatalogContainer" class="grid grid-cols-2 md:grid-cols-2 xl:grid-cols-3 gap-3 md:gap-8 mb-8">
                     <!-- Products will be loaded here -->
                 </div>
                 
@@ -383,5 +400,49 @@
     <!-- Cart Overlay -->
     <div id="cartOverlay" class="fixed inset-0 bg-black bg-opacity-50 hidden z-40"></div>
 
+    <script>
+        // Mobile Menu Toggle
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+
+        if(mobileMenuBtn && mobileMenu) {
+            mobileMenuBtn.addEventListener('click', () => {
+                const isHidden = mobileMenu.classList.contains('-translate-y-full');
+                if(isHidden) {
+                    mobileMenu.classList.remove('-translate-y-full');
+                    mobileMenuBtn.innerHTML = '<i class="fas fa-times text-xl"></i>';
+                } else {
+                    mobileMenu.classList.add('-translate-y-full');
+                    mobileMenuBtn.innerHTML = '<i class="fas fa-bars text-xl"></i>';
+                }
+            });
+
+            // Close menu when clicking a link
+            document.querySelectorAll('.mobile-link').forEach(link => {
+                link.addEventListener('click', () => {
+                    mobileMenu.classList.add('-translate-y-full');
+                    mobileMenuBtn.innerHTML = '<i class="fas fa-bars text-xl"></i>';
+                });
+            });
+        }
+
+        // Filter Toggle
+        const toggleFilterBtn = document.getElementById('toggleFilterBtn');
+        const filterSidebar = document.getElementById('filterSidebar');
+        const filterArrow = document.getElementById('filterArrow');
+
+        if(toggleFilterBtn && filterSidebar) {
+            toggleFilterBtn.addEventListener('click', () => {
+                filterSidebar.classList.toggle('hidden');
+                if(filterArrow) {
+                    if (filterSidebar.classList.contains('hidden')) {
+                        filterArrow.classList.remove('rotate-180');
+                    } else {
+                        filterArrow.classList.add('rotate-180');
+                    }
+                }
+            });
+        }
+    </script>
     <script type="module" src="main.js"></script></body>
 </html>

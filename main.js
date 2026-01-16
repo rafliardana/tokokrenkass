@@ -455,21 +455,21 @@ function renderCatalogProducts(products) {
 
         productsHtml += `
             <div class="bg-white rounded-lg shadow-lg overflow-hidden flex flex-col hover:shadow-xl transition-shadow duration-300 product-card-item" id="product-${product.id}">
-                <div class="relative h-80 overflow-hidden group">
+                <div class="relative h-48 md:h-80 overflow-hidden group">
                     ${imageHtml}
                 </div>
-                <div class="p-4 flex flex-col flex-grow">
-                    <h3 class="text-lg font-bold text-gray-800 line-clamp-1">${pName}</h3>
-                    <p class="text-sm text-gray-600 mt-1 mb-2 line-clamp-2">${pDesc}</p>
+                <div class="p-3 md:p-4 flex flex-col flex-grow">
+                    <h3 class="text-sm md:text-lg font-bold text-gray-800 line-clamp-1">${pName}</h3>
+                    <p class="text-xs md:text-sm text-gray-600 mt-1 mb-2 line-clamp-2 hidden md:block">${pDesc}</p>
                     <div class="mt-auto">
-                        <p class="text-lg font-bold text-[#C67A5C]">${priceFormatted}</p>
-                        <p class="text-xs text-gray-400 mt-1 uppercase tracking-wider">${pCategory}</p>
+                        <p class="text-base md:text-lg font-bold text-[#C67A5C]">${priceFormatted}</p>
+                        <p class="text-[10px] md:text-xs text-gray-400 mt-1 uppercase tracking-wider">${pCategory}</p>
                         ${sizesHtml}
                     </div>
                 </div>
-                <div class="p-4 bg-gray-50 border-t border-gray-100">
+                <div class="p-3 md:p-4 bg-gray-50 border-t border-gray-100">
                     <button 
-                        class="w-full bg-[#2D2D2D] hover:bg-[#C67A5C] text-white font-semibold py-3 px-4 rounded transition duration-300 ease-in-out add-to-cart-btn flex items-center justify-center gap-2"
+                        class="w-full bg-[#2D2D2D] hover:bg-[#C67A5C] text-white font-semibold py-2 px-3 md:py-3 md:px-4 text-xs md:text-base rounded transition duration-300 ease-in-out add-to-cart-btn flex items-center justify-center gap-2"
                         data-id="${product.id}"
                         data-name="${pName}"
                         data-price="${pPrice}"
