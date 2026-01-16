@@ -635,12 +635,12 @@ async function loadStoreInfo() {
             const footerAddress = document.getElementById('footerAddress');
             const footerCopyrightName = document.getElementById('footerCopyrightName');
 
-            if (footerStoreName) footerStoreName.textContent = data.storeName || 'BROSKY';
+            if (footerStoreName) footerStoreName.textContent = data.storeName || 'KRENKASS';
             if (footerStoreDesc) footerStoreDesc.textContent = data.storeDescription || 'Fashion modern untuk gaya hidup kontemporer. Kualitas premium, desain timeless.';
-            if (footerEmail) footerEmail.textContent = data.storeEmail || 'info@brosky.com';
+            if (footerEmail) footerEmail.textContent = data.storeEmail || 'info@krenkass.com';
             if (footerPhone) footerPhone.textContent = data.storePhone || '+62 123 456 789';
             if (footerAddress) footerAddress.innerHTML = (data.storeAddress || 'Jl. Fashion No. 123<br>Jakarta, Indonesia').replace(/\n/g, '<br>');
-            if (footerCopyrightName) footerCopyrightName.textContent = data.storeName || 'BROSKY';
+            if (footerCopyrightName) footerCopyrightName.textContent = data.storeName || 'KRENKASS';
         }
     } catch (error) {
         console.error("Gagal memuat informasi toko:", error);

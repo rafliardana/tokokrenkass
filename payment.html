@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pembayaran - BROSKY Fashion</title>
+    <title>Pembayaran - KRENKASS Fashion</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Oranienbaum&family=Unna:wght@400;700&family=Quattrocento+Sans:wght@400;700&family=Hedvig+Letters+Sans&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -36,7 +36,7 @@
                             <div id="qrisContainer">
                                 <!-- QRIS akan dimuat secara dinamis -->
                             </div>
-                            <p class="font-bold" id="bankHolderDisplay">BROSKY STORE</p>
+                            <p class="font-bold" id="bankHolderDisplay">KRENKASS STORE</p>
                             <p class="text-sm" id="bankInfoDisplay">BCA: 123-456-7890</p>
                         </div>
                         <div class="border-t pt-4">
@@ -88,7 +88,7 @@
 
         // --- KONFIGURASI CLOUDINARY ---
         const CLOUD_NAME = "dkugj9x7m"; // Sesuaikan dengan Cloudinary Anda
-        const UPLOAD_PRESET = "brosky_upload"; 
+        const UPLOAD_PRESET = "krenkass_upload";
         const CLOUDINARY_URL = `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`;
 
         class PaymentPage {
@@ -203,7 +203,7 @@
                             bankInfoEl.textContent = `${data.bankName}: ${data.bankNumber}`;
                         } else {
                             // Default values if not set
-                            bankHolderEl.textContent = 'BROSKY STORE';
+                            bankHolderEl.textContent = 'KRENKASS STORE';
                             bankInfoEl.textContent = 'BCA: 123-456-7890';
                         }
                     }
