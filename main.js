@@ -294,8 +294,25 @@ function renderCatalogProducts(products) {
             `;
         }
 
+        // Size buttons logic
+        let sizesHtml = '';
+        let hasSizes = false;
+        if (product.sizes) {
+            hasSizes = true;
+            sizesHtml = '<div class="flex flex-wrap gap-2 mt-2 size-selector-container">';
+            ['S', 'M', 'L', 'XL'].forEach(size => {
+                const stock = product.sizes[size] || 0;
+                if (stock > 0) {
+                    sizesHtml += `<button class="size-btn border border-gray-300 rounded px-2 py-1 text-xs hover:border-[#C67A5C] hover:text-[#C67A5C] transition-colors" data-size="${size}" onclick="window.selectSize(this, '${product.id}')">${size}</button>`;
+                } else {
+                    sizesHtml += `<button class="border border-gray-200 rounded px-2 py-1 text-xs text-gray-300 cursor-not-allowed" disabled>${size}</button>`;
+                }
+            });
+            sizesHtml += '</div><p class="text-xs text-red-500 mt-1 hidden select-size-msg">Pilih ukuran terlebih dahulu</p>';
+        }
+
         productsHtml += `
-            <div class="bg-white rounded-lg shadow-lg overflow-hidden flex flex-col hover:shadow-xl transition-shadow duration-300">
+            <div class="bg-white rounded-lg shadow-lg overflow-hidden flex flex-col hover:shadow-xl transition-shadow duration-300 product-card-item" id="product-${product.id}">
                 <div class="relative h-80 overflow-hidden group">
                     ${imageHtml}
                 </div>
@@ -305,13 +322,18 @@ function renderCatalogProducts(products) {
                     <div class="mt-auto">
                         <p class="text-lg font-bold text-[#C67A5C]">${priceFormatted}</p>
                         <p class="text-xs text-gray-400 mt-1 uppercase tracking-wider">${pCategory}</p>
+                        ${sizesHtml}
                     </div>
                 </div>
                 <div class="p-4 bg-gray-50 border-t border-gray-100">
                     <button 
                         class="w-full bg-[#2D2D2D] hover:bg-[#C67A5C] text-white font-semibold py-3 px-4 rounded transition duration-300 ease-in-out add-to-cart-btn flex items-center justify-center gap-2"
                         data-id="${product.id}"
-                        data-name="${pName}"      data-price="${pPrice}"    data-image="${pImage}"    data-category="${pCategory}">
+                        data-name="${pName}"
+                        data-price="${pPrice}"
+                        data-image="${pImage}"
+                        data-category="${pCategory}"
+                        ${hasSizes ? 'data-has-sizes="true"' : ''}>
                         <i class="fas fa-shopping-bag"></i> Tambah ke Keranjang
                     </button>
                 </div>
@@ -320,6 +342,27 @@ function renderCatalogProducts(products) {
     });
     productCatalogContainer.innerHTML = productsHtml;
 }
+
+window.selectSize = (btn, productId) => {
+    // Remove active class from other buttons in the same container
+    const container = btn.closest('.size-selector-container');
+    container.querySelectorAll('.size-btn').forEach(b => {
+        b.classList.remove('bg-[#C67A5C]', 'text-white', 'border-[#C67A5C]');
+        b.classList.add('border-gray-300', 'text-gray-700');
+    });
+
+    // Add active class to clicked button
+    btn.classList.remove('border-gray-300', 'text-gray-700');
+    btn.classList.add('bg-[#C67A5C]', 'text-white', 'border-[#C67A5C]');
+
+    // Mark product as having this size selected
+    const productCard = document.getElementById(`product-${productId}`);
+    productCard.dataset.selectedSize = btn.dataset.size;
+
+    // Hide error message if shown
+    const msg = productCard.querySelector('.select-size-msg');
+    if(msg) msg.classList.add('hidden');
+};
 
 // ==========================================
 // 3. CART SYSTEM (PERBAIKAN UTAMA DISINI)
@@ -345,17 +388,35 @@ if (productCatalogContainer) {
         const productPrice = parseFloat(button.dataset.price);
         const productImage = button.dataset.image;
         const productCategory = button.dataset.category;
+        const hasSizes = button.dataset.hasSizes === 'true';
+
+        let selectedSize = null;
+        if (hasSizes) {
+            const productCard = document.getElementById(`product-${productId}`);
+            selectedSize = productCard.dataset.selectedSize;
+
+            if (!selectedSize) {
+                const msg = productCard.querySelector('.select-size-msg');
+                if(msg) msg.classList.remove('hidden');
+                return;
+            }
+        }
+
+        // Create a unique ID for the cart item based on size
+        const cartItemId = hasSizes ? `${productId}-${selectedSize}` : productId;
 
         const productToAdd = {
-            id: productId,
+            id: cartItemId,
+            productId: productId, // Keep original ID reference
             name: productName,
             price: productPrice,
             image: productImage,
-            category: productCategory
+            category: productCategory,
+            size: selectedSize
         };
         
         // Cek item di cart
-        const existingItem = cart.find(item => item.id === productId);
+        const existingItem = cart.find(item => item.id === cartItemId);
         
         if (existingItem) {
             // PERBAIKAN 2: Gunakan 'quantity' bukan 'qty'
@@ -366,6 +427,9 @@ if (productCatalogContainer) {
         }
 
         updateCartUI();
+
+        // Reset selection visual if needed, or keep it.
+        // Keeping it is fine.
         openCart(); // Buka sidebar otomatis setelah add
     });
 }
@@ -390,6 +454,7 @@ function updateCartUI() {
                 <img src="${item.image}" class="w-20 h-20 object-cover rounded-md bg-gray-100">
                 <div class="flex-1">
                     <h4 class="font-bold text-sm text-gray-800 line-clamp-1">${item.name}</h4>
+                    ${item.size ? `<p class="text-xs text-gray-500 mt-0.5">Ukuran: ${item.size}</p>` : ''}
                     <p class="text-xs text-[#C67A5C] font-bold mt-1">Rp ${item.price.toLocaleString('id-ID')}</p>
                     
                     <div class="flex items-center justify-between mt-3">
@@ -484,6 +549,16 @@ function filterProducts() {
         filtered = filtered.filter(p => checkedCats.includes(p.category));
     }
 
+    // Size Filter (Based on available stock)
+    const selectedSizes = Array.from(document.querySelectorAll('.size-option.selected')).map(el => el.dataset.size);
+    if (selectedSizes.length > 0) {
+        filtered = filtered.filter(p => {
+            if (!p.sizes) return false; // Exclude products without size data
+            // Check if product has stock > 0 for ANY of the selected sizes
+            return selectedSizes.some(size => (p.sizes[size] || 0) > 0);
+        });
+    }
+
     // Price
     const checkedPrices = Array.from(document.querySelectorAll('input[name="price"]:checked')).map(radio => radio.value);
     if (checkedPrices.length > 0) {
@@ -525,12 +600,21 @@ document.querySelectorAll('input[name="price"]').forEach(radio => {
     radio.addEventListener('change', filterProducts);
 });
 
+// Size Option Click Handler
+document.querySelectorAll('.size-option').forEach(option => {
+    option.addEventListener('click', () => {
+        option.classList.toggle('selected');
+        filterProducts();
+    });
+});
+
 if (clearFiltersBtn) {
     clearFiltersBtn.addEventListener('click', () => {
         searchInput.value = '';
         sortSelect.value = 'newest';
         document.querySelectorAll('.filter-checkbox').forEach(cb => cb.checked = false);
         document.querySelectorAll('input[name="price"]').forEach(radio => radio.checked = false);
+        document.querySelectorAll('.size-option').forEach(opt => opt.classList.remove('selected'));
         renderCatalogProducts(allProducts);
     });
 }

@@ -126,6 +126,28 @@
                     </div>
 
                     <div>
+                        <label class="block font-semibold mb-2">Stok per Ukuran</label>
+                        <div class="grid grid-cols-4 gap-2">
+                            <div>
+                                <label class="text-xs font-bold text-gray-500">S</label>
+                                <input type="number" id="stockS" class="form-input text-sm p-2" placeholder="0" min="0">
+                            </div>
+                            <div>
+                                <label class="text-xs font-bold text-gray-500">M</label>
+                                <input type="number" id="stockM" class="form-input text-sm p-2" placeholder="0" min="0">
+                            </div>
+                            <div>
+                                <label class="text-xs font-bold text-gray-500">L</label>
+                                <input type="number" id="stockL" class="form-input text-sm p-2" placeholder="0" min="0">
+                            </div>
+                            <div>
+                                <label class="text-xs font-bold text-gray-500">XL</label>
+                                <input type="number" id="stockXL" class="form-input text-sm p-2" placeholder="0" min="0">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
                         <label class="block font-semibold mb-2">Gambar Produk (Bisa lebih dari satu)</label>
                         <div class="image-upload" id="imageUploadArea" onclick="document.getElementById('productImage').click()">
                             <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-2"></i>
@@ -276,6 +298,12 @@
 
                     if (finalUrls.length === 0) throw new Error("Minimal satu gambar harus diupload");
 
+                    const stockS = Number(document.getElementById('stockS').value) || 0;
+                    const stockM = Number(document.getElementById('stockM').value) || 0;
+                    const stockL = Number(document.getElementById('stockL').value) || 0;
+                    const stockXL = Number(document.getElementById('stockXL').value) || 0;
+                    const totalStock = stockS + stockM + stockL + stockXL;
+
                     const productData = {
                         name: document.getElementById('productName').value,
                         description: document.getElementById('productDescription').value,
@@ -283,9 +311,14 @@
                         price: Number(document.getElementById('productPrice').value),
                         image: finalUrls[0], // Backwards compatibility
                         images: finalUrls,
+                        sizes: {
+                            S: stockS,
+                            M: stockM,
+                            L: stockL,
+                            XL: stockXL
+                        },
+                        stock: totalStock,
                         updatedAt: new Date(),
-                        // Default values
-                        stock: 10, 
                         status: true 
                     };
 
@@ -322,6 +355,20 @@
                 document.getElementById('productCategory').value = p.category;
                 document.getElementById('productPrice').value = p.price;
                 
+                // Populate sizes
+                if (p.sizes) {
+                    document.getElementById('stockS').value = p.sizes.S || 0;
+                    document.getElementById('stockM').value = p.sizes.M || 0;
+                    document.getElementById('stockL').value = p.sizes.L || 0;
+                    document.getElementById('stockXL').value = p.sizes.XL || 0;
+                } else {
+                    // Reset if no sizes (legacy)
+                    document.getElementById('stockS').value = '';
+                    document.getElementById('stockM').value = '';
+                    document.getElementById('stockL').value = '';
+                    document.getElementById('stockXL').value = '';
+                }
+
                 this.currentImages = [];
                 if (p.images && Array.isArray(p.images)) {
                     p.images.forEach((url, idx) => {
