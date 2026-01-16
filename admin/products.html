@@ -76,9 +76,14 @@
 
                 </div>
             </div>
-            <button id="btnAddProduct" class="btn-primary">
-                <i class="fas fa-plus mr-2"></i>Tambah Produk
-            </button>
+            <div>
+                <button id="btnManageCategories" class="btn-secondary mr-2">
+                    <i class="fas fa-tags mr-2"></i>Kategori
+                </button>
+                <button id="btnAddProduct" class="btn-primary">
+                    <i class="fas fa-plus mr-2"></i>Tambah Produk
+                </button>
+            </div>
         </div>
 
         <div id="loadingSpinner" class="text-center py-8">
@@ -88,6 +93,32 @@
 
         <div id="productsContainer" class="product-grid">
             </div>
+    </div>
+
+    <div id="categoryModal" class="modal">
+        <div class="modal-content">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="font-heading text-xl font-bold">Kelola Kategori</h3>
+                    <button id="closeCategoryModalBtn" class="text-gray-500"><i class="fas fa-times"></i></button>
+                </div>
+
+                <div class="mb-6">
+                    <form id="addCategoryForm" class="flex gap-2">
+                        <input type="text" id="newCategoryName" placeholder="Nama Kategori Baru" class="form-input mb-0" required>
+                        <button type="submit" class="btn-primary whitespace-nowrap">Tambah</button>
+                    </form>
+                </div>
+
+                <div class="border-t pt-4">
+                    <h4 class="font-bold mb-4">Daftar Kategori</h4>
+                    <div id="categoryList" class="space-y-2 max-h-60 overflow-y-auto">
+                        <!-- Categories will be loaded here -->
+                        <p class="text-gray-500 text-sm">Memuat kategori...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <div id="productModal" class="modal">
@@ -169,7 +200,7 @@
     </div>
 
     <script type="module">
-        import { auth, db, doc, getDoc, collection, addDoc, updateDoc, deleteDoc, getDocs, onAuthStateChanged, signOut } from '../firebase-config.js';
+        import { auth, db, doc, getDoc, collection, addDoc, updateDoc, deleteDoc, getDocs, onAuthStateChanged, signOut, query, orderBy } from '../firebase-config.js';
 
         // --- KONFIGURASI CLOUDINARY ---
         const CLOUD_NAME = "dkugj9x7m"; // GANTI INI
@@ -193,6 +224,124 @@
         });
 
         // 2. Class Admin Logic
+        class AdminCategories {
+            constructor() {
+                this.categories = [];
+                this.setupListeners();
+            }
+
+            setupListeners() {
+                document.getElementById('btnManageCategories').onclick = () => this.openModal();
+                document.getElementById('closeCategoryModalBtn').onclick = () => this.closeModal();
+
+                document.getElementById('addCategoryForm').onsubmit = (e) => {
+                    e.preventDefault();
+                    this.addCategory();
+                };
+            }
+
+            async fetchCategories() {
+                const listEl = document.getElementById('categoryList');
+                // listEl.innerHTML = '<p class="text-gray-500 text-sm">Memuat kategori...</p>';
+
+                try {
+                    const q = query(collection(db, "categories"), orderBy("name"));
+                    const snapshot = await getDocs(q);
+                    this.categories = [];
+                    snapshot.forEach(doc => {
+                        this.categories.push({ id: doc.id, ...doc.data() });
+                    });
+                    this.renderList();
+                } catch (err) {
+                    console.error("Error fetch categories:", err);
+                    listEl.innerHTML = '<p class="text-red-500 text-sm">Gagal memuat kategori.</p>';
+                }
+            }
+
+            renderList() {
+                const listEl = document.getElementById('categoryList');
+                if (this.categories.length === 0) {
+                    listEl.innerHTML = '<p class="text-gray-500 text-sm">Belum ada kategori.</p>';
+                    return;
+                }
+
+                listEl.innerHTML = this.categories.map(c => `
+                    <div class="flex justify-between items-center bg-gray-50 p-2 rounded">
+                        <span class="font-medium">${c.name}</span>
+                        <button onclick="window.adminCategories.deleteCategory('${c.id}')" class="text-red-500 hover:text-red-700">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </div>
+                `).join('');
+            }
+
+            async addCategory() {
+                const input = document.getElementById('newCategoryName');
+                const name = input.value.trim();
+                if (!name) return;
+
+                const btn = document.querySelector('#addCategoryForm button');
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+                btn.disabled = true;
+
+                try {
+                    // Slugify: Tshirt Keren -> tshirt-keren
+                    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
+
+                    await addDoc(collection(db, "categories"), {
+                        name: name,
+                        slug: slug,
+                        createdAt: new Date()
+                    });
+
+                    input.value = '';
+                    this.fetchCategories();
+                } catch (err) {
+                    alert("Gagal tambah kategori: " + err.message);
+                } finally {
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                }
+            }
+
+            async deleteCategory(id) {
+                if (!confirm("Hapus kategori ini?")) return;
+                try {
+                    await deleteDoc(doc(db, "categories", id));
+                    this.fetchCategories();
+                } catch (err) {
+                    alert("Gagal hapus: " + err.message);
+                }
+            }
+
+            openModal() {
+                this.fetchCategories();
+                document.getElementById('categoryModal').style.display = 'flex';
+            }
+
+            closeModal() {
+                document.getElementById('categoryModal').style.display = 'none';
+            }
+
+            async populateSelect(selectId, selectedValue = null) {
+                if (this.categories.length === 0) await this.fetchCategories();
+
+                const select = document.getElementById(selectId);
+                select.innerHTML = '<option value="">Pilih Kategori</option>';
+
+                this.categories.forEach(c => {
+                    const option = document.createElement('option');
+                    option.value = c.slug;
+                    option.textContent = c.name;
+                    if (selectedValue && c.slug === selectedValue) {
+                        option.selected = true;
+                    }
+                    select.appendChild(option);
+                });
+            }
+        }
+
         class AdminProducts {
             constructor() {
                 this.products = [];
@@ -352,7 +501,10 @@
                 document.getElementById('modalTitle').innerText = "Edit Produk";
                 document.getElementById('productName').value = p.name;
                 document.getElementById('productDescription').value = p.description || '';
-                document.getElementById('productCategory').value = p.category;
+
+                // Populate Category
+                window.adminCategories.populateSelect('productCategory', p.category);
+
                 document.getElementById('productPrice').value = p.price;
                 
                 // Populate sizes
@@ -470,6 +622,7 @@
                 document.getElementById('productForm').reset();
                 this.resetImage();
                 document.getElementById('modalTitle').innerText = "Tambah Produk";
+                window.adminCategories.populateSelect('productCategory');
                 document.getElementById('productModal').style.display = 'flex';
             }
 
@@ -479,6 +632,9 @@
         }
 
         // Initialize & Expose to Window for HTML onclick attributes
+        const adminCategories = new AdminCategories();
+        window.adminCategories = adminCategories;
+
         const adminApp = new AdminProducts();
         window.adminApp = adminApp;
 

@@ -43,6 +43,12 @@ service cloud.firestore {
       allow write: if isAuthenticated();
     }
 
+    // 5. CATEGORIES
+    match /categories/{categoryId} {
+        allow read: if true;
+        allow write: if isAuthenticated();
+    }
+
     // 3. USERS (Data Pengguna)
     match /users/{userId} {
       // User hanya bisa baca dan tulis datanya sendiri

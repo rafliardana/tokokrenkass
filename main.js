@@ -152,6 +152,39 @@ onAuthStateChanged(auth, async (user) => {
 // ==========================================
 const productCatalogContainer = document.getElementById('productCatalogContainer');
 
+async function loadCategories() {
+    const container = document.getElementById('categoryFilterContainer');
+    if (!container) return;
+
+    try {
+        const q = query(collection(db, "categories"), orderBy("name"));
+        const snapshot = await getDocs(q);
+
+        if (snapshot.empty) {
+            // Jika kosong, berikan opsi default atau kosong
+            container.innerHTML = '<p class="text-xs text-gray-500">Tidak ada kategori.</p>';
+            return;
+        }
+
+        container.innerHTML = '';
+        snapshot.forEach(docSnap => {
+            const cat = docSnap.data();
+            const id = `cat-${docSnap.id}`;
+            const div = document.createElement('div');
+            div.className = 'flex items-center';
+            div.innerHTML = `
+                <input type="checkbox" id="${id}" class="filter-checkbox hidden" value="${cat.slug}">
+                <label for="${id}" class="cursor-pointer text-sm hover:text-[#C67A5C] transition-colors">${cat.name}</label>
+            `;
+            container.appendChild(div);
+        });
+
+    } catch (err) {
+        console.error("Gagal memuat kategori:", err);
+        container.innerHTML = '<p class="text-xs text-red-500">Gagal memuat.</p>';
+    }
+}
+
 async function loadProductCatalog() {
     if (!productCatalogContainer) return;
     productCatalogContainer.innerHTML = '<div class="col-span-full text-center py-12"><i class="fas fa-spinner fa-spin text-3xl text-gray-400"></i></div>';
@@ -592,9 +625,15 @@ if(searchInput) searchInput.addEventListener('input', filterProducts);
 if(sortSelect) sortSelect.addEventListener('change', filterProducts);
 if(searchBtn) searchBtn.addEventListener('click', () => searchInput.focus());
 
-document.querySelectorAll('.filter-checkbox').forEach(cb => {
-    cb.addEventListener('change', filterProducts);
-});
+// Event Delegation for Category Checkboxes (Dynamic)
+const categoryContainer = document.getElementById('categoryFilterContainer');
+if (categoryContainer) {
+    categoryContainer.addEventListener('change', (e) => {
+        if (e.target.classList.contains('filter-checkbox')) {
+            filterProducts();
+        }
+    });
+}
 
 document.querySelectorAll('input[name="price"]').forEach(radio => {
     radio.addEventListener('change', filterProducts);
@@ -651,6 +690,7 @@ async function loadStoreInfo() {
 // INITIALIZATION
 // ==========================================
 document.addEventListener('DOMContentLoaded', () => {
+    loadCategories();
     loadProductCatalog();
     updateCartUI();
     loadStoreInfo(); // Load store info for footer
