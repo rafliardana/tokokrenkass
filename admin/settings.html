@@ -367,7 +367,12 @@
     <div class="main-content">
         <!-- Header -->
         <div class="mb-8">
-            <h1 class="font-heading text-3xl font-bold mb-2">Pengaturan Toko</h1>
+            <div class="flex items-center gap-4 mb-2">
+                <button id="mobileMenuBtn" class="md:hidden text-gray-600">
+                    <i class="fas fa-bars text-2xl"></i>
+                </button>
+                <h1 class="font-heading text-3xl font-bold">Pengaturan Toko</h1>
+            </div>
             <p class="text-gray-600">Kelola konfigurasi dan preferensi toko Anda.</p>
         </div>
 
@@ -659,6 +664,14 @@
                 localStorage.removeItem('user');
                 window.location.href = '../index.html';
             }
+        }
+
+        // Mobile Menu
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        if(mobileMenuBtn) {
+            mobileMenuBtn.addEventListener('click', () => {
+                document.querySelector('.sidebar').classList.toggle('open');
+            });
         }
 
         // Initialize
