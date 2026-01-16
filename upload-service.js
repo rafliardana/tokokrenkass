@@ -1,27 +1,30 @@
-// GANTI INI DENGAN DATA CLOUDINARY ANDA
-const CLOUDINARY_URL = "https://api.cloudinary.com/v1_1/dkugj9x7m/image/upload";
-const UPLOAD_PRESET = "krenkass_upload"; // Contoh: moderne_upload
-
-
 export async function uploadImageToCloudinary(file) {
+    // Validasi ukuran: 10MB = 10 * 1024 * 1024 bytes
+    const MAX_SIZE = 10 * 1024 * 1024;
+    if (file.size > MAX_SIZE) {
+        alert("Ukuran gambar terlalu besar! Maksimal adalah 10 MB.");
+        return null;
+    }
+
+    const CLOUDINARY_URL = "https://api.cloudinary.com/v1_1/dkugj9x7m/image/upload";
+    const UPLOAD_PRESET = "krenkass_upload";
+
     const formData = new FormData();
     formData.append("file", file);
     formData.append("upload_preset", UPLOAD_PRESET);
-    formData.append("folder", "krenkass_products"); // Opsional: nama folder di Cloudinary
 
     try {
-        const response = await fetch(CLOUDINARY_URL, {
-            method: "POST",
-            body: formData
-        });
-
-        if (!response.ok) throw new Error("Gagal upload gambar");
-
+        const response = await fetch(CLOUDINARY_URL, { method: "POST", body: formData });
         const data = await response.json();
-        return data.secure_url; // Ini URL gambar https yang siap dipakai
+
+        if (!response.ok) {
+            console.error("Cloudinary Detail Error:", data.error.message);
+            return null;
+        }
+
+        return data.secure_url;
     } catch (error) {
-        console.error("Error uploading image:", error);
-        alert("Gagal mengupload gambar. Cek koneksi internet.");
+        console.error("Gagal total upload:", error);
         return null;
     }
 }

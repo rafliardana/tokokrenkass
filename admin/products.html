@@ -438,7 +438,7 @@
                     for (const img of this.currentImages) {
                         if (img.type === 'file') {
                             const uploadedUrl = await this.uploadImage(img.val);
-                            if (!uploadedUrl) throw new Error("Gagal upload gambar");
+                            if (!uploadedUrl) throw new Error("Proses dibatalkan karena gambar gagal diunggah (Cek ukuran file maks 10MB).");
                             finalUrls.push(uploadedUrl);
                         } else {
                             finalUrls.push(img.val);
