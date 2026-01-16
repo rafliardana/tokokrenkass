@@ -123,6 +123,7 @@ onAuthStateChanged(auth, async (user) => {
         try {
             const userSnap = await getDoc(doc(db, "users", user.uid));
             if (userSnap.exists() && userSnap.data().role === 'admin') {
+                // Desktop Menu
                 if (!document.getElementById('adminDashBtn')) {
                     const navContainer = document.querySelector('.hidden.md\\:flex');
                     if (navContainer) {
@@ -132,6 +133,21 @@ onAuthStateChanged(auth, async (user) => {
                         adminBtn.className = 'text-red-600 font-bold hover:text-red-800 transition-colors ml-4';
                         adminBtn.innerHTML = '<i class="fas fa-user-shield mr-1"></i> Dashboard';
                         navContainer.appendChild(adminBtn);
+                    }
+                }
+
+                // Mobile Menu
+                if (!document.getElementById('mobileAdminDashBtn')) {
+                    const mobileMenuContainer = document.querySelector('#mobileMenu > div');
+                    if (mobileMenuContainer) {
+                        const mobileAdminBtn = document.createElement('a');
+                        mobileAdminBtn.id = 'mobileAdminDashBtn';
+                        mobileAdminBtn.href = 'admin/dashboard.html';
+                        mobileAdminBtn.className = 'text-red-600 font-bold hover:text-red-800 py-2 border-b border-gray-100 mobile-link';
+                        mobileAdminBtn.innerHTML = '<i class="fas fa-user-shield mr-2"></i> Dashboard Admin';
+                        // Insert at the beginning or specific position?
+                        // Appending to end is fine.
+                        mobileMenuContainer.appendChild(mobileAdminBtn);
                     }
                 }
             }
@@ -152,6 +168,9 @@ onAuthStateChanged(auth, async (user) => {
 
         const adminBtn = document.getElementById('adminDashBtn');
         if (adminBtn) adminBtn.remove();
+
+        const mobileAdminBtn = document.getElementById('mobileAdminDashBtn');
+        if (mobileAdminBtn) mobileAdminBtn.remove();
     }
 });
 
