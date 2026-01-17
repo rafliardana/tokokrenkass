@@ -462,8 +462,8 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
                 <div>
-                    <h3 class="font-display text-2xl font-bold mb-4">KRENKASS</h3>
-                    <p class="text-gray-400">Fashion modern untuk gaya hidup kontemporer. Kualitas premium, desain timeless.</p>
+                    <h3 id="footerStoreName" class="font-display text-2xl font-bold mb-4">KRENKASS</h3>
+                    <p id="footerStoreDesc" class="text-gray-400">Fashion modern untuk gaya hidup kontemporer. Kualitas premium, desain timeless.</p>
                 </div>
                 <div>
                     <h4 class="font-semibold mb-4">Kategori</h4>
@@ -474,37 +474,25 @@
                         <li><a href="#" class="hover:text-white transition-colors">Hoodie</a></li>
                     </ul>
                 </div>
-                <div>
-                    <h4 class="font-semibold mb-4">Bantuan</h4>
-                    <ul class="space-y-2 text-gray-400">
-                        <li><a href="#" class="hover:text-white transition-colors">Cara Pembelian</a></li>
-                        <li><a href="#" class="hover:text-white transition-colors">Pengiriman</a></li>
-                        <li><a href="#" class="hover:text-white transition-colors">Pengembalian</a></li>
-                        <li><a href="#" class="hover:text-white transition-colors">Kontak Kami</a></li>
-                    </ul>
+                <div id="contact">
+                    <h4 class="font-semibold mb-4">Kontak</h4>
+                    <p class="text-gray-400">Email: <span id="footerEmail">info@KRENKASS.com</span></p>
+                    <p class="text-gray-400">Telepon: <span id="footerPhone">+62 123 456 789</span></p>
                 </div>
                 <div>
-                    <h4 class="font-semibold mb-4">Ikuti Kami</h4>
-                    <div class="flex space-x-4">
-                        <a href="#" class="text-gray-400 hover:text-white transition-colors">
-                            <i class="fab fa-instagram text-xl"></i>
-                        </a>
-                        <a href="#" class="text-gray-400 hover:text-white transition-colors">
-                            <i class="fab fa-facebook text-xl"></i>
-                        </a>
-                        <a href="#" class="text-gray-400 hover:text-white transition-colors">
-                            <i class="fab fa-twitter text-xl"></i>
-                        </a>
-                    </div>
+                    <h4 class="font-semibold mb-4">Alamat</h4>
+                    <p id="footerAddress" class="text-gray-400">Jl. Fashion No. 123<br>Jakarta, Indonesia</p>
                 </div>
             </div>
             <div class="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
-                <p>&copy; 2024 KRENKASS Fashion. All rights reserved.</p>
+                <p>&copy; 2024 <span id="footerCopyrightName">KRENKASS</span>. All rights reserved.</p>
             </div>
         </div>
     </footer>
 
-    <script>
+    <script type="module">
+        import { loadStoreInfo } from './footer-loader.js';
+
         // Cart Page JavaScript
         class CartPage {
             constructor() {
@@ -825,7 +813,8 @@
         }
 
         // Initialize
-        const cartPage = new CartPage();
+        window.cartPage = new CartPage();
+        loadStoreInfo();
     </script>
 </body>
 </html>

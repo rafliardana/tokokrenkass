@@ -183,42 +183,37 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
                 <div>
-                    <h3 class="font-display text-xl font-bold mb-4">KRENKASS</h3>
-                    <p class="text-gray-400">Fashion modern untuk gaya hidup Anda.</p>
+                    <h3 id="footerStoreName" class="font-display text-2xl font-bold mb-4">KRENKASS</h3>
+                    <p id="footerStoreDesc" class="text-gray-400">Fashion modern untuk gaya hidup kontemporer. Kualitas premium, desain timeless.</p>
                 </div>
                 <div>
-                    <h4 class="font-semibold mb-4">Produk</h4>
+                    <h4 class="font-semibold mb-4">Kategori</h4>
                     <ul class="space-y-2 text-gray-400">
-                        <li><a href="#" class="hover:text-white">Semua Produk</a></li>
-                        <li><a href="#" class="hover:text-white">Koleksi Terbaru</a></li>
-                        <li><a href="#" class="hover:text-white">Diskon</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Kaos</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Kemeja</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Dress</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Hoodie</a></li>
                     </ul>
                 </div>
-                <div>
-                    <h4 class="font-semibold mb-4">Bantuan</h4>
-                    <ul class="space-y-2 text-gray-400">
-                        <li><a href="#" class="hover:text-white">Cara Order</a></li>
-                        <li><a href="#" class="hover:text-white">Pengiriman</a></li>
-                        <li><a href="#" class="hover:text-white">Pengembalian</a></li>
-                    </ul>
-                </div>
-                <div>
+                <div id="contact">
                     <h4 class="font-semibold mb-4">Kontak</h4>
-                    <ul class="space-y-2 text-gray-400">
-                        <li><i class="fas fa-envelope mr-2"></i>info@krenkass.com</li>
-                        <li><i class="fas fa-phone mr-2"></i>+62 123 456 789</li>
-                        <li><i class="fas fa-map-marker-alt mr-2"></i>Jakarta, Indonesia</li>
-                    </ul>
+                    <p class="text-gray-400">Email: <span id="footerEmail">info@KRENKASS.com</span></p>
+                    <p class="text-gray-400">Telepon: <span id="footerPhone">+62 123 456 789</span></p>
+                </div>
+                <div>
+                    <h4 class="font-semibold mb-4">Alamat</h4>
+                    <p id="footerAddress" class="text-gray-400">Jl. Fashion No. 123<br>Jakarta, Indonesia</p>
                 </div>
             </div>
             <div class="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
-                <p>&copy; 2024 KRENKASS Fashion. All rights reserved.</p>
+                <p>&copy; 2024 <span id="footerCopyrightName">KRENKASS</span>. All rights reserved.</p>
             </div>
         </div>
     </footer>
 
     <script type="module">
         import { auth, db, collection, query, where, getDocs, orderBy, onAuthStateChanged, signOut } from './firebase-config.js';
+        import { loadStoreInfo } from './footer-loader.js';
 
         class PurchaseHistory {
             constructor() {
@@ -230,6 +225,7 @@
                 this.setupAuth();
                 this.setupMobileMenu();
                 this.checkUrlParams();
+                loadStoreInfo();
             }
 
             setupMobileMenu() {
