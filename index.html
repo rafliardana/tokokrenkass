@@ -213,7 +213,7 @@
                     <button id="historyBtn" class="p-2 text-gray-600 hover:text-gray-900 transition-colors hidden">
                         <i class="fas fa-history"></i>
                     </button>
-                    <button id="loginBtn" class="btn-secondary text-sm">
+                    <button id="loginBtn" class="btn-secondary text-sm hidden md:inline-flex">
                         <i class="fab fa-google mr-2"></i>Login
                     </button>
                 </div>
@@ -226,13 +226,16 @@
         <div class="flex flex-col p-4 space-y-4">
             <a href="#catalog" class="text-gray-700 hover:text-[#C67A5C] font-semibold py-2 border-b border-gray-100 mobile-link">Katalog</a>
             <a href="#contact" class="text-gray-700 hover:text-[#C67A5C] font-semibold py-2 border-b border-gray-100 mobile-link">Kontak</a>
+            <a href="#" id="mobileLoginBtn" class="text-gray-700 hover:text-[#C67A5C] font-semibold py-2 border-b border-gray-100 mobile-link">
+                <i class="fab fa-google mr-2"></i>Login
+            </a>
         </div>
     </div>
 
     <!-- Main Content -->
     <div id="catalog" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <!-- Mobile Filter Toggle -->
-        <button id="toggleFilterBtn" class="lg:hidden w-full bg-white p-4 mb-6 rounded-lg shadow flex justify-between items-center group hover:bg-gray-50 transition-colors">
+        <button id="toggleFilterBtn" class="lg:hidden w-full bg-white p-4 mb-6 mt-6 rounded-lg shadow flex justify-between items-center group hover:bg-gray-50 transition-colors">
             <span class="font-bold text-gray-800"><i class="fas fa-filter mr-2 text-[#C67A5C]"></i> Filter & Pencarian</span>
             <i class="fas fa-chevron-down text-gray-400 group-hover:text-gray-600 transition-transform duration-300" id="filterArrow"></i>
         </button>

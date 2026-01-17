@@ -51,51 +51,69 @@ let currentUser = null;
 // 1. AUTHENTICATION SYSTEM
 // ==========================================
 const loginBtn = document.getElementById('loginBtn');
+const mobileLoginBtn = document.getElementById('mobileLoginBtn');
 
-// Fungsi Login
-if (loginBtn) {
-    loginBtn.addEventListener('click', async () => {
-        if (currentUser) {
-            // Logout
-            if (confirm("Apakah Anda ingin logout?")) {
-                await signOut(auth);
-                window.location.reload();
-            }
-        } else {
-            // Login
-            try {
-                loginBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Loading...';
-                const result = await signInWithPopup(auth, provider);
-                const user = result.user;
+// Shared Auth Action (Login/Logout)
+async function handleAuthAction(btnElement) {
+    if (currentUser) {
+        // Logout
+        if (confirm("Apakah Anda ingin logout?")) {
+            await signOut(auth);
+            window.location.reload();
+        }
+    } else {
+        // Login
+        try {
+            const originalContent = btnElement.innerHTML;
+            btnElement.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Loading...';
 
-                // Simpan data user ke Firestore
-                const userRef = doc(db, "users", user.uid);
-                const userSnap = await getDoc(userRef);
+            const result = await signInWithPopup(auth, provider);
+            const user = result.user;
 
-                if (!userSnap.exists()) {
-                    await setDoc(userRef, {
-                        name: user.displayName,
-                        email: user.email,
-                        photo: user.photoURL,
-                        role: "customer",
-                        createdAt: new Date()
-                    });
-                } else {
-                    const userData = userSnap.data();
-                    if (userData.role === 'admin') {
-                        if(confirm("Anda login sebagai Admin. Ke Dashboard?")) {
-                            window.location.href = 'admin/dashboard.html';
-                            return;
-                        }
+            // Simpan data user ke Firestore
+            const userRef = doc(db, "users", user.uid);
+            const userSnap = await getDoc(userRef);
+
+            if (!userSnap.exists()) {
+                await setDoc(userRef, {
+                    name: user.displayName,
+                    email: user.email,
+                    photo: user.photoURL,
+                    role: "customer",
+                    createdAt: new Date()
+                });
+            } else {
+                const userData = userSnap.data();
+                if (userData.role === 'admin') {
+                    if(confirm("Anda login sebagai Admin. Ke Dashboard?")) {
+                        window.location.href = 'admin/dashboard.html';
+                        return;
                     }
                 }
-                alert(`Berhasil login sebagai ${user.displayName}`);
-            } catch (error) {
-                console.error("Login Error:", error);
-                alert("Gagal login: " + error.message);
-                loginBtn.innerHTML = '<i class="fab fa-google mr-2"></i>Login';
+            }
+            alert(`Berhasil login sebagai ${user.displayName}`);
+        } catch (error) {
+            console.error("Login Error:", error);
+            alert("Gagal login: " + error.message);
+            // Revert content handled by onAuthStateChanged or manual revert if needed
+            // But usually onAuthStateChanged will fire if login successful, or not if failed.
+            // If failed, we should probably revert the button text.
+            if(btnElement.id === 'loginBtn') {
+                 btnElement.innerHTML = '<i class="fab fa-google mr-2"></i>Login';
+            } else {
+                 btnElement.innerHTML = '<i class="fab fa-google mr-2"></i>Login';
             }
         }
+    }
+}
+
+if (loginBtn) {
+    loginBtn.addEventListener('click', () => handleAuthAction(loginBtn));
+}
+if (mobileLoginBtn) {
+    mobileLoginBtn.addEventListener('click', (e) => {
+        e.preventDefault(); // Prevent hash navigation
+        handleAuthAction(mobileLoginBtn);
     });
 }
 
@@ -103,9 +121,15 @@ if (loginBtn) {
 onAuthStateChanged(auth, async (user) => {
     currentUser = user;
     if (user) {
-        // User Login
-        loginBtn.innerHTML = `<img src="${user.photoURL}" class="w-6 h-6 rounded-full inline mr-2"> ${user.displayName.split(' ')[0]}`;
-        loginBtn.classList.replace('btn-secondary', 'btn-primary');
+        // User Login UI Update
+        if(loginBtn) {
+            loginBtn.innerHTML = `<img src="${user.photoURL}" class="w-6 h-6 rounded-full inline mr-2"> ${user.displayName.split(' ')[0]}`;
+            loginBtn.classList.replace('btn-secondary', 'btn-primary');
+        }
+        if(mobileLoginBtn) {
+            mobileLoginBtn.innerHTML = `<img src="${user.photoURL}" class="w-6 h-6 rounded-full inline mr-2"> Logout (${user.displayName.split(' ')[0]})`;
+            // Optional: style changes for mobile button if needed
+        }
 
         // PERBAIKAN 4: Simpan sesi user ke LocalStorage agar cart.html bisa membacanya
         const sessionUser = {
@@ -157,8 +181,13 @@ onAuthStateChanged(auth, async (user) => {
 
     } else {
         // User Logout
-        loginBtn.innerHTML = '<i class="fab fa-google mr-2"></i>Login';
-        loginBtn.classList.replace('btn-primary', 'btn-secondary');
+        if(loginBtn) {
+            loginBtn.innerHTML = '<i class="fab fa-google mr-2"></i>Login';
+            loginBtn.classList.replace('btn-primary', 'btn-secondary');
+        }
+        if(mobileLoginBtn) {
+             mobileLoginBtn.innerHTML = '<i class="fab fa-google mr-2"></i>Login';
+        }
         
         // Hapus sesi user di storage
         localStorage.removeItem('user');
