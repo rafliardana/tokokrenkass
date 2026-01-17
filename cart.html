@@ -269,7 +269,7 @@
                             <span id="cartCount" class="cart-count hidden">0</span>
                         </button>
                     </div>
-                    <button id="loginBtn" class="btn-secondary text-sm">
+                    <button id="loginBtn" class="btn-secondary text-sm hidden md:inline-flex">
                         <i class="fab fa-google mr-2"></i>Login
                     </button>
                 </div>
@@ -283,6 +283,9 @@
             <a href="index.html" class="text-gray-700 hover:text-[#C67A5C] font-semibold py-2 border-b border-gray-100 mobile-link">Katalog</a>
             <a href="#" class="text-gray-700 hover:text-[#C67A5C] font-semibold py-2 border-b border-gray-100 mobile-link">Tentang</a>
             <a href="#" class="text-gray-700 hover:text-[#C67A5C] font-semibold py-2 border-b border-gray-100 mobile-link">Kontak</a>
+            <a href="#" id="mobileLoginBtn" class="text-gray-700 hover:text-[#C67A5C] font-semibold py-2 border-b border-gray-100 mobile-link">
+                <i class="fab fa-google mr-2"></i>Login
+            </a>
         </div>
     </div>
 
@@ -552,9 +555,18 @@
                     // Already on cart page
                 });
 
-                document.getElementById('loginBtn').addEventListener('click', () => {
-                    this.handleLogin();
-                });
+                const loginBtn = document.getElementById('loginBtn');
+                if (loginBtn) {
+                    loginBtn.addEventListener('click', () => this.handleLogin());
+                }
+
+                const mobileLoginBtn = document.getElementById('mobileLoginBtn');
+                if (mobileLoginBtn) {
+                    mobileLoginBtn.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        this.handleLogin();
+                    });
+                }
 
                 // Cart actions
                 document.getElementById('proceedToCheckout').addEventListener('click', () => {
@@ -746,29 +758,56 @@
             }
 
             handleLogin() {
-                const mockUser = {
-                    id: '1',
-                    googleId: 'google_123456',
-                    name: 'John Doe',
-                    email: 'john.doe@gmail.com',
-                    role: 'user'
-                };
-                
-                this.user = mockUser;
-                localStorage.setItem('user', JSON.stringify(mockUser));
-                
-                document.getElementById('loginBtn').innerHTML = `
-                    <i class="fas fa-user mr-2"></i>${mockUser.name}
-                `;
-                
-                alert('Login berhasil! Selamat datang, ' + mockUser.name);
+                if (this.user) {
+                    // Logout Logic
+                    if (confirm('Apakah Anda ingin logout?')) {
+                        this.user = null;
+                        localStorage.removeItem('user');
+                        this.updateLoginUI();
+                        alert('Anda telah logout.');
+                    }
+                } else {
+                    // Mock Login Logic
+                    const mockUser = {
+                        id: '1',
+                        googleId: 'google_123456',
+                        name: 'John Doe',
+                        email: 'john.doe@gmail.com',
+                        role: 'user'
+                    };
+
+                    this.user = mockUser;
+                    localStorage.setItem('user', JSON.stringify(mockUser));
+                    this.updateLoginUI();
+                    alert('Login berhasil! Selamat datang, ' + mockUser.name);
+                }
             }
 
             checkUserSession() {
+                this.updateLoginUI();
+            }
+
+            updateLoginUI() {
+                const loginBtn = document.getElementById('loginBtn');
+                const mobileLoginBtn = document.getElementById('mobileLoginBtn');
+
                 if (this.user) {
-                    document.getElementById('loginBtn').innerHTML = `
-                        <i class="fas fa-user mr-2"></i>${this.user.name}
-                    `;
+                    const userName = this.user.name;
+                    if (loginBtn) {
+                        loginBtn.innerHTML = `<i class="fas fa-user mr-2"></i>${userName}`;
+                        loginBtn.classList.replace('btn-secondary', 'btn-primary');
+                    }
+                    if (mobileLoginBtn) {
+                        mobileLoginBtn.innerHTML = `<i class="fas fa-user mr-2"></i>Logout (${userName})`;
+                    }
+                } else {
+                    if (loginBtn) {
+                        loginBtn.innerHTML = '<i class="fab fa-google mr-2"></i>Login';
+                        loginBtn.classList.replace('btn-primary', 'btn-secondary');
+                    }
+                    if (mobileLoginBtn) {
+                        mobileLoginBtn.innerHTML = '<i class="fab fa-google mr-2"></i>Login';
+                    }
                 }
             }
 

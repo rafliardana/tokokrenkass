@@ -36,11 +36,13 @@
             border-right: 1px solid #E5E5E5;
             z-index: 50;
             overflow-y: auto;
+            transition: transform 0.3s ease;
         }
         
         .main-content {
             margin-left: 250px;
             padding: 24px;
+            transition: margin-left 0.3s ease;
         }
         
         .order-card {
@@ -110,6 +112,18 @@
             width: 90%;
             max-height: 90vh;
             overflow-y: auto;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            .main-content {
+                margin-left: 0;
+            }
         }
     </style>
 </head>
