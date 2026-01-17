@@ -758,8 +758,18 @@ async function filterProducts() {
     renderCatalogProducts(filtered);
 }
 
+// Helper: Debounce
+function debounce(func, wait) {
+    let timeout;
+    return function(...args) {
+        const context = this;
+        clearTimeout(timeout);
+        timeout = setTimeout(() => func.apply(context, args), wait);
+    };
+}
+
 // Event Listeners Filter
-if(searchInput) searchInput.addEventListener('input', filterProducts);
+if(searchInput) searchInput.addEventListener('input', debounce(filterProducts, 300));
 if(sortSelect) sortSelect.addEventListener('change', filterProducts);
 if(searchBtn) searchBtn.addEventListener('click', () => searchInput.focus());
 
