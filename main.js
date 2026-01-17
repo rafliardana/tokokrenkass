@@ -125,9 +125,11 @@ onAuthStateChanged(auth, async (user) => {
         // User Login UI Update
         if(loginBtn) {
             loginBtn.innerHTML = `<img src="${user.photoURL}" class="w-6 h-6 rounded-full inline mr-2"> ${user.displayName.split(' ')[0]}`;
+            loginBtn.classList.replace('btn-secondary', 'btn-primary');
         }
         if(mobileLoginBtn) {
             mobileLoginBtn.innerHTML = `<img src="${user.photoURL}" class="w-6 h-6 rounded-full inline mr-2"> Logout (${user.displayName.split(' ')[0]})`;
+            // Optional: style changes for mobile button if needed
         }
 
         // PERBAIKAN 4: Simpan sesi user ke LocalStorage agar cart.html bisa membacanya
@@ -146,16 +148,31 @@ onAuthStateChanged(auth, async (user) => {
         try {
             const userSnap = await getDoc(doc(db, "users", user.uid));
             if (userSnap.exists() && userSnap.data().role === 'admin') {
-                // Add Admin Link to CardNav Menu
+                // Desktop Menu
                 if (!document.getElementById('adminDashBtn')) {
-                    const menuLinks = document.getElementById('menuLinks');
-                    if (menuLinks) {
+                    const navContainer = document.querySelector('.hidden.md\\:flex');
+                    if (navContainer) {
                         const adminBtn = document.createElement('a');
                         adminBtn.id = 'adminDashBtn';
                         adminBtn.href = 'admin/dashboard.html';
-                        adminBtn.className = 'nav-card-link inline-flex items-center gap-[6px] no-underline cursor-pointer transition-opacity duration-300 hover:opacity-75 text-[15px] md:text-[16px] text-red-600 font-bold';
-                        adminBtn.innerHTML = '<i class="fas fa-user-shield text-xs"></i> Dashboard Admin';
-                        menuLinks.appendChild(adminBtn);
+                        adminBtn.className = 'text-red-600 font-bold hover:text-red-800 transition-colors ml-4';
+                        adminBtn.innerHTML = '<i class="fas fa-user-shield mr-1"></i> Dashboard';
+                        navContainer.appendChild(adminBtn);
+                    }
+                }
+
+                // Mobile Menu
+                if (!document.getElementById('mobileAdminDashBtn')) {
+                    const mobileMenuContainer = document.querySelector('#mobileMenu > div');
+                    if (mobileMenuContainer) {
+                        const mobileAdminBtn = document.createElement('a');
+                        mobileAdminBtn.id = 'mobileAdminDashBtn';
+                        mobileAdminBtn.href = 'admin/dashboard.html';
+                        mobileAdminBtn.className = 'text-red-600 font-bold hover:text-red-800 py-2 border-b border-gray-100 mobile-link';
+                        mobileAdminBtn.innerHTML = '<i class="fas fa-user-shield mr-2"></i> Dashboard Admin';
+                        // Insert at the beginning or specific position?
+                        // Appending to end is fine.
+                        mobileMenuContainer.appendChild(mobileAdminBtn);
                     }
                 }
             }
@@ -167,6 +184,7 @@ onAuthStateChanged(auth, async (user) => {
         // User Logout
         if(loginBtn) {
             loginBtn.innerHTML = '<i class="fab fa-google mr-2"></i>Login';
+            loginBtn.classList.replace('btn-primary', 'btn-secondary');
         }
         if(mobileLoginBtn) {
              mobileLoginBtn.innerHTML = '<i class="fab fa-google mr-2"></i>Login';
@@ -180,6 +198,9 @@ onAuthStateChanged(auth, async (user) => {
 
         const adminBtn = document.getElementById('adminDashBtn');
         if (adminBtn) adminBtn.remove();
+
+        const mobileAdminBtn = document.getElementById('mobileAdminDashBtn');
+        if (mobileAdminBtn) mobileAdminBtn.remove();
     }
 });
 
