@@ -361,8 +361,8 @@
                 }
 
                 // C. FETCH DATA USERS
-                const usersSnap = await getDocs(collection(db, "users"));
-                document.getElementById('statTotalUsers').textContent = usersSnap.size;
+                const usersSnap = await getCountFromServer(collection(db, "users"));
+                document.getElementById('statTotalUsers').textContent = usersSnap.data().count;
 
                 // D. RENDER CHART
                 renderCharts(ordersDataForChart, categoryCounts);
