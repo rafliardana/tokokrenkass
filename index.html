@@ -7,6 +7,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Oranienbaum&family=Unna:wght@400;700&family=Quattrocento+Sans:wght@400;700&family=Hedvig+Letters+Sans&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
     <style>
         :root {
             --bg-color: #F8F7F4;
@@ -184,23 +185,23 @@
     </style>
 </head>
 <body>
-    <!-- Navigation -->
-    <nav class="fixed top-0 w-full bg-white/95 backdrop-blur-sm z-50 border-b border-gray-100">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between items-center h-16">
-                <div class="flex items-center">
-                    <h1 class="font-display text-2xl font-bold text-gray-900">KRENKASS</h1>
+    <!-- Card Navigation -->
+    <div class="card-nav-container fixed left-1/2 -translate-x-1/2 w-[90%] max-w-[800px] z-[99] top-[1.2em] md:top-[2em]">
+        <nav id="cardNav" class="card-nav block h-[60px] p-0 rounded-xl shadow-md relative overflow-hidden will-change-[height] bg-white">
+            <div class="card-nav-top absolute inset-x-0 top-0 h-[60px] flex items-center justify-between p-2 pl-[1.1rem] z-[2]">
+                <!-- Hamburger -->
+                <div id="navHamburger" class="hamburger-menu group h-full flex flex-col items-center justify-center cursor-pointer gap-[6px] order-2 md:order-none" role="button" aria-label="Open menu" tabindex="0">
+                    <div class="hamburger-line w-[30px] h-[2px] bg-[#2D2D2D] transition-[transform,opacity,margin] duration-300 ease-linear [transform-origin:50%_50%] group-hover:opacity-75"></div>
+                    <div class="hamburger-line w-[30px] h-[2px] bg-[#2D2D2D] transition-[transform,opacity,margin] duration-300 ease-linear [transform-origin:50%_50%] group-hover:opacity-75"></div>
                 </div>
-                
-                <div class="hidden md:flex items-center space-x-8">
-                    <a href="#catalog" class="text-gray-700 hover:text-gray-900 transition-colors">Katalog</a>
-                    <a href="#contact" class="text-gray-700 hover:text-gray-900 transition-colors">Kontak</a>
+
+                <!-- Logo -->
+                <div class="logo-container flex items-center md:absolute md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 order-1 md:order-none">
+                    <span class="font-display text-2xl font-bold text-gray-900">KRENKASS</span>
                 </div>
-                
-                <div class="flex items-center space-x-4">
-                    <button id="mobileMenuBtn" class="md:hidden p-2 text-gray-600 hover:text-gray-900 transition-colors">
-                        <i class="fas fa-bars text-xl"></i>
-                    </button>
+
+                <!-- Actions -->
+                <div class="flex items-center gap-2 h-full">
                     <button id="searchBtn" class="p-2 text-gray-600 hover:text-gray-900 transition-colors">
                         <i class="fas fa-search"></i>
                     </button>
@@ -213,23 +214,41 @@
                     <button id="historyBtn" class="p-2 text-gray-600 hover:text-gray-900 transition-colors hidden">
                         <i class="fas fa-history"></i>
                     </button>
-                    <button id="loginBtn" class="btn-secondary text-sm hidden md:inline-flex">
+                    <button id="loginBtn" type="button" class="card-nav-cta-button hidden md:inline-flex border-0 rounded-[calc(0.75rem-0.2rem)] px-4 items-center h-full font-medium cursor-pointer transition-colors duration-300 bg-[#C67A5C] text-white">
                         <i class="fab fa-google mr-2"></i>Login
                     </button>
                 </div>
             </div>
-        </div>
-    </nav>
 
-    <!-- Mobile Menu -->
-    <div id="mobileMenu" class="fixed top-16 left-0 w-full bg-white shadow-lg transform -translate-y-full transition-transform duration-300 z-40 md:hidden">
-        <div class="flex flex-col p-4 space-y-4">
-            <a href="#catalog" class="text-gray-700 hover:text-[#C67A5C] font-semibold py-2 border-b border-gray-100 mobile-link">Katalog</a>
-            <a href="#contact" class="text-gray-700 hover:text-[#C67A5C] font-semibold py-2 border-b border-gray-100 mobile-link">Kontak</a>
-            <a href="#" id="mobileLoginBtn" class="text-gray-700 hover:text-[#C67A5C] font-semibold py-2 border-b border-gray-100 mobile-link">
-                <i class="fab fa-google mr-2"></i>Login
-            </a>
-        </div>
+            <!-- Content -->
+            <div id="cardNavContent" class="card-nav-content absolute left-0 right-0 top-[60px] bottom-0 p-2 flex flex-col items-stretch gap-2 justify-start z-[1] invisible pointer-events-none md:flex-row md:items-end md:gap-[12px] opacity-0" style="transform: translateY(50px);">
+                <!-- Menu Card -->
+                <div class="nav-card select-none relative flex flex-col gap-2 p-[12px_16px] rounded-[calc(0.75rem-0.2rem)] min-w-0 flex-[1_1_auto] h-auto min-h-[60px] md:h-full md:min-h-0 md:flex-[1_1_0%] bg-[#F8F7F4] text-[#2D2D2D]">
+                    <div class="nav-card-label font-normal tracking-[-0.5px] text-[18px] md:text-[22px]">Menu</div>
+                    <div id="menuLinks" class="nav-card-links mt-auto flex flex-col gap-[2px]">
+                        <a href="#catalog" class="nav-card-link inline-flex items-center gap-[6px] no-underline cursor-pointer transition-opacity duration-300 hover:opacity-75 text-[15px] md:text-[16px]">
+                            <i class="fas fa-arrow-right text-xs"></i> Katalog
+                        </a>
+                        <a href="#contact" class="nav-card-link inline-flex items-center gap-[6px] no-underline cursor-pointer transition-opacity duration-300 hover:opacity-75 text-[15px] md:text-[16px]">
+                            <i class="fas fa-arrow-right text-xs"></i> Kontak
+                        </a>
+                        <a href="#" id="mobileLoginBtn" class="nav-card-link inline-flex items-center gap-[6px] no-underline cursor-pointer transition-opacity duration-300 hover:opacity-75 text-[15px] md:text-[16px] md:hidden">
+                            <i class="fab fa-google text-xs"></i> Login
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Socials Card -->
+                <div class="nav-card select-none relative flex flex-col gap-2 p-[12px_16px] rounded-[calc(0.75rem-0.2rem)] min-w-0 flex-[1_1_auto] h-auto min-h-[60px] md:h-full md:min-h-0 md:flex-[1_1_0%] bg-[#E0E0E0] text-[#2D2D2D]">
+                    <div class="nav-card-label font-normal tracking-[-0.5px] text-[18px] md:text-[22px]">Socials</div>
+                    <div class="nav-card-links mt-auto flex flex-col gap-[2px]">
+                        <a href="https://instagram.com" target="_blank" class="nav-card-link inline-flex items-center gap-[6px] no-underline cursor-pointer transition-opacity duration-300 hover:opacity-75 text-[15px] md:text-[16px]">
+                            <i class="fab fa-instagram text-xs"></i> Instagram
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </nav>
     </div>
 
     <!-- Main Content -->
@@ -404,31 +423,6 @@
     <div id="cartOverlay" class="fixed inset-0 bg-black bg-opacity-50 hidden z-40"></div>
 
     <script>
-        // Mobile Menu Toggle
-        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
-        const mobileMenu = document.getElementById('mobileMenu');
-
-        if(mobileMenuBtn && mobileMenu) {
-            mobileMenuBtn.addEventListener('click', () => {
-                const isHidden = mobileMenu.classList.contains('-translate-y-full');
-                if(isHidden) {
-                    mobileMenu.classList.remove('-translate-y-full');
-                    mobileMenuBtn.innerHTML = '<i class="fas fa-times text-xl"></i>';
-                } else {
-                    mobileMenu.classList.add('-translate-y-full');
-                    mobileMenuBtn.innerHTML = '<i class="fas fa-bars text-xl"></i>';
-                }
-            });
-
-            // Close menu when clicking a link
-            document.querySelectorAll('.mobile-link').forEach(link => {
-                link.addEventListener('click', () => {
-                    mobileMenu.classList.add('-translate-y-full');
-                    mobileMenuBtn.innerHTML = '<i class="fas fa-bars text-xl"></i>';
-                });
-            });
-        }
-
         // Filter Toggle
         const toggleFilterBtn = document.getElementById('toggleFilterBtn');
         const filterSidebar = document.getElementById('filterSidebar');
@@ -447,5 +441,6 @@
             });
         }
     </script>
+    <script type="module" src="card-nav.js"></script>
     <script type="module" src="main.js"></script></body>
 </html>
