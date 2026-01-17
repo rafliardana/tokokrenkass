@@ -213,7 +213,7 @@
 
     <script type="module">
         // Import Firestore functions
-        import { auth, db, doc, getDoc, collection, query, where, getDocs, updateDoc, signOut, onAuthStateChanged, orderBy, limit } from '../firebase-config.js';
+        import { auth, db, doc, getDoc, collection, query, where, getDocs, updateDoc, signOut, onAuthStateChanged, orderBy, limit, getCountFromServer } from '../firebase-config.js';
 
         // ----------------------------------------------------
         // 1. AUTHENTICATION & SECURITY CHECK
@@ -321,16 +321,44 @@
                 document.getElementById('statPendingOrders').textContent = `↑ ${pendingCount} Perlu diproses`;
 
                 // B. FETCH DATA PRODUCTS
-                const productsSnap = await getDocs(collection(db, "products"));
-                const productCount = productsSnap.size;
+                // Optimize: Use getCountFromServer instead of fetching all product documents
+                const productsRef = collection(db, "products");
+                const productCountSnap = await getCountFromServer(productsRef);
+                const productCount = productCountSnap.data().count;
                 document.getElementById('statTotalProducts').textContent = productCount;
 
-                // Hitung Kategori untuk Chart Pie
+                // Hitung Kategori untuk Chart Pie (Optimized)
                 let categoryCounts = {};
-                productsSnap.forEach(doc => {
-                    const cat = doc.data().category || 'Uncategorized';
-                    categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
-                });
+                try {
+                    // 1. Get known categories from collection
+                    // Consistent with admin/products.html which manages the categories collection
+                    const catsSnap = await getDocs(collection(db, "categories"));
+                    const catsToCheck = new Set();
+                    catsSnap.forEach(doc => {
+                        if (doc.data().slug) catsToCheck.add(doc.data().slug);
+                    });
+
+                    // 2. Fetch counts for each category in parallel
+                    let knownCount = 0;
+                    const promises = Array.from(catsToCheck).map(async (catSlug) => {
+                        const q = query(productsRef, where("category", "==", catSlug));
+                        const snap = await getCountFromServer(q);
+                        const count = snap.data().count;
+                        if (count > 0) {
+                            categoryCounts[catSlug] = count;
+                            knownCount += count;
+                        }
+                    });
+                    await Promise.all(promises);
+
+                    // 3. Handle Uncategorized
+                    const uncategorized = productCount - knownCount;
+                    if (uncategorized > 0) {
+                        categoryCounts['Uncategorized'] = uncategorized;
+                    }
+                } catch (err) {
+                    console.error("Error fetching category stats:", err);
+                }
 
                 // C. FETCH DATA USERS
                 const usersSnap = await getDocs(collection(db, "users"));
