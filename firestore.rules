@@ -3,19 +3,14 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // --- FUNGSI BANTUAN (HELPER) ---
-    
-    // Cek apakah user sudah login
     function isAuthenticated() {
       return request.auth != null;
     }
 
-    // Cek apakah user adalah pemilik data (berdasarkan ID)
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
-    // Cek apakah user punya role 'admin' di database
-    // (Opsional: Aktifkan ini nanti jika ingin keamanan ketat untuk Admin Panel)
     function isAdmin() {
       return isAuthenticated() && 
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
@@ -23,48 +18,32 @@ service cloud.firestore {
 
     // --- ATURAN PER KOLEKSI ---
 
-    // 1. SETTINGS (PENTING: Ini solusi error kamu)
-    // path: settings/store
     match /settings/{document=**} {
-      // Allow read true agar Footer di halaman utama bisa memuat info toko
       allow read: if true;
-      
-      // Allow write agar Admin/User bisa simpan pengaturan di settings.html
-      // Gunakan isAuthenticated() dulu agar tidak error saat development
-      allow write: if isAuthenticated(); 
-    }
-
-    // 2. PRODUCTS (Katalog Barang)
-    match /products/{productId} {
-      // Semua orang bisa melihat produk
-      allow read: if true;
-      
-      // Hanya user login (admin) yang bisa tambah/edit/hapus produk
       allow write: if isAuthenticated();
     }
 
-    // 5. CATEGORIES
+    match /products/{productId} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+
     match /categories/{categoryId} {
         allow read: if true;
         allow write: if isAuthenticated();
     }
 
-    // 3. USERS (Data Pengguna)
     match /users/{userId} {
-      // User hanya bisa baca dan tulis datanya sendiri
       allow read, write: if isOwner(userId) || isAdmin();
     }
 
     // 4. ORDERS (Keranjang/Pesanan)
     match /orders/{orderId} {
-      // User login boleh membuat pesanan (Checkout)
       allow create: if isAuthenticated();
-      
-      // User hanya boleh baca pesanannya sendiri (History)
       allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
       
-      // Update pesanan (misal ganti status) hanya boleh admin
-      allow update: if isAuthenticated();
+      // PERBAIKAN: Menggabungkan update dan delete
+      allow update, delete: if isAuthenticated();
     }
     
   }
