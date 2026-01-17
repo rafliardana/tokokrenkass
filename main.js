@@ -494,9 +494,9 @@ function renderCatalogProducts(products) {
             ['S', 'M', 'L', 'XL'].forEach(size => {
                 const stock = product.sizes[size] || 0;
                 if (stock > 0) {
-                    sizesHtml += `<button class="size-btn border border-gray-300 rounded px-2 py-1 text-xs hover:border-[#C67A5C] hover:text-[#C67A5C] transition-colors" data-size="${size}" onclick="window.selectSize(this, '${product.id}')">${size}</button>`;
+                    sizesHtml += `<button class="size-btn h-10 w-10 flex items-center justify-center border border-gray-300 rounded text-sm font-medium text-gray-700 hover:border-[#C67A5C] hover:text-[#C67A5C] transition-colors touch-manipulation" data-size="${size}" onclick="window.selectSize(this, '${product.id}')">${size}</button>`;
                 } else {
-                    sizesHtml += `<button class="border border-gray-200 rounded px-2 py-1 text-xs text-gray-300 cursor-not-allowed" disabled>${size}</button>`;
+                    sizesHtml += `<button class="h-10 w-10 flex items-center justify-center border border-gray-200 rounded text-sm text-gray-300 cursor-not-allowed" disabled>${size}</button>`;
                 }
             });
             sizesHtml += '</div><p class="text-xs text-red-500 mt-1 hidden select-size-msg">Pilih ukuran terlebih dahulu</p>';
@@ -538,12 +538,16 @@ window.selectSize = (btn, productId) => {
     // Remove active class from other buttons in the same container
     const container = btn.closest('.size-selector-container');
     container.querySelectorAll('.size-btn').forEach(b => {
+        // Reset to inactive state: remove active classes
         b.classList.remove('bg-[#C67A5C]', 'text-white', 'border-[#C67A5C]');
-        b.classList.add('border-gray-300', 'text-gray-700');
+        // Add inactive classes and hover effects
+        b.classList.add('border-gray-300', 'text-gray-700', 'hover:border-[#C67A5C]', 'hover:text-[#C67A5C]');
     });
 
     // Add active class to clicked button
-    btn.classList.remove('border-gray-300', 'text-gray-700');
+    // Remove inactive classes AND hover effects (to prevent text disappearance on tap)
+    btn.classList.remove('border-gray-300', 'text-gray-700', 'hover:border-[#C67A5C]', 'hover:text-[#C67A5C]');
+    // Add active classes
     btn.classList.add('bg-[#C67A5C]', 'text-white', 'border-[#C67A5C]');
 
     // Mark product as having this size selected
