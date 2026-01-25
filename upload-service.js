@@ -1,3 +1,5 @@
+import { cloudinaryConfig } from './config.js';
+
 export async function uploadImageToCloudinary(file) {
     // Validasi ukuran: 10MB = 10 * 1024 * 1024 bytes
     const MAX_SIZE = 10 * 1024 * 1024;
@@ -6,8 +8,8 @@ export async function uploadImageToCloudinary(file) {
         return null;
     }
 
-    const CLOUDINARY_URL = "https://api.cloudinary.com/v1_1/dkugj9x7m/image/upload";
-    const UPLOAD_PRESET = "krenkass_upload";
+    const CLOUDINARY_URL = `https://api.cloudinary.com/v1_1/${cloudinaryConfig.cloudName}/image/upload`;
+    const UPLOAD_PRESET = cloudinaryConfig.uploadPreset;
 
     const formData = new FormData();
     formData.append("file", file);
